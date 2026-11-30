@@ -12,6 +12,7 @@ import { server } from '@T/utils/server';
 import {
   getAutoSyncKey,
   getConnectionKey,
+  getHealthConnectConsentKey,
   getHealthKitAuthorizationRequestKey,
   getWorkoutId,
   HIDDEN_WORKOUTS_KEY,
@@ -100,7 +101,9 @@ describe('useWorkoutImport', () => {
       details: { exerciseSession: true, distance: true, steps: true, heartRate: true },
     });
     mockReadWorkouts.mockResolvedValue([workout]);
-    mockGetItemAsync.mockResolvedValue(null);
+    mockGetItemAsync.mockImplementation((key: string) =>
+      Promise.resolve(key === getHealthConnectConsentKey('user-1') ? 'true' : null),
+    );
     mockSetItemAsync.mockResolvedValue(undefined);
     mockDeleteItemAsync.mockResolvedValue(undefined);
     appStateListener = undefined;
@@ -125,7 +128,9 @@ describe('useWorkoutImport', () => {
 
   it('reads workouts on the manual import page without uploading them', async () => {
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : null),
+      Promise.resolve(
+        key === getConnectionKey('user-1') || key === getHealthConnectConsentKey('user-1') ? 'true' : null,
+      ),
     );
     const { result } = await renderHook(() => useWorkoutImport(), { wrapper: Wrapper });
 
@@ -134,6 +139,19 @@ describe('useWorkoutImport', () => {
     expect(mockReadWorkouts).toHaveBeenCalledTimes(1);
     expect(importedWorkoutBatches).toHaveLength(0);
     expect(result.current.selectedWorkouts).toHaveLength(1);
+  });
+
+  it('does not read workouts manually until Health Connect consent is accepted', async () => {
+    mockGetItemAsync.mockImplementation((key: string) =>
+      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : null),
+    );
+    const errorToast = jest.spyOn(errorToastModule, 'errorToast').mockImplementation(() => undefined);
+    const { result } = await renderHook(() => useWorkoutImport(), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.error).toContain('подтвердите согласие'));
+
+    expect(mockReadWorkouts).not.toHaveBeenCalled();
+    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('clears a stale HealthKit connection after an undetermined read without interrupting background sign-in', async () => {
@@ -167,7 +185,13 @@ describe('useWorkoutImport', () => {
 
   it('does not enable automatic sync as a side effect of a manual import', async () => {
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : key === getAutoSyncKey('user-1') ? 'false' : null),
+      Promise.resolve(
+        key === getHealthConnectConsentKey('user-1') || key === getConnectionKey('user-1')
+          ? 'true'
+          : key === getAutoSyncKey('user-1')
+            ? 'false'
+            : null,
+      ),
     );
     const { result } = await renderHook(() => useWorkoutImport(), { wrapper: Wrapper });
     await waitFor(() => expect(result.current.selectedWorkouts).toHaveLength(1));
@@ -237,7 +261,9 @@ describe('useWorkoutImport', () => {
 
   it('automatically uploads new workouts on startup and foreground return by default', async () => {
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : null),
+      Promise.resolve(
+        key === getConnectionKey('user-1') || key === getHealthConnectConsentKey('user-1') ? 'true' : null,
+      ),
     );
     const { result } = await renderHook(() => useWorkoutImport({ autoSync: true }), { wrapper: Wrapper });
 
@@ -259,6 +285,27 @@ describe('useWorkoutImport', () => {
     expect(mockGetAvailability).not.toHaveBeenCalled();
     expect(mockGetPermissions).not.toHaveBeenCalled();
     expect(appStateListener).toBeUndefined();
+  });
+
+  it.each([
+    { granted: true, consent: null, condition: 'consent is missing' },
+    { granted: false, consent: 'true', condition: 'Health Connect permission is missing' },
+  ])('silently skips home auto-sync when $condition', async ({ granted, consent }) => {
+    mockGetPermissions.mockResolvedValue({ available: true, granted });
+    mockGetItemAsync.mockImplementation((key: string) =>
+      Promise.resolve(
+        key === getConnectionKey('user-1') ? 'true' : key === getHealthConnectConsentKey('user-1') ? consent : null,
+      ),
+    );
+    const errorToast = jest.spyOn(errorToastModule, 'errorToast').mockImplementation(() => undefined);
+
+    const { result } = await renderHook(() => useWorkoutImport({ autoSync: true }), { wrapper: Wrapper });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    expect(mockReadWorkouts).not.toHaveBeenCalled();
+    expect(result.current.error).toBeNull();
+    expect(errorToast).not.toHaveBeenCalled();
   });
 
   it('requests permissions and persists the connection marker', async () => {
@@ -310,7 +357,13 @@ describe('useWorkoutImport', () => {
 
   it('persists changes to the auto-sync switch', async () => {
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : key === getAutoSyncKey('user-1') ? 'true' : null),
+      Promise.resolve(
+        key === getHealthConnectConsentKey('user-1') || key === getConnectionKey('user-1')
+          ? 'true'
+          : key === getAutoSyncKey('user-1')
+            ? 'true'
+            : null,
+      ),
     );
     const { result } = await renderHook(() => useWorkoutImport(), { wrapper: Wrapper });
 
@@ -326,7 +379,9 @@ describe('useWorkoutImport', () => {
 
   it('persists a hidden workout and restores it to the import selection', async () => {
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : null),
+      Promise.resolve(
+        key === getConnectionKey('user-1') || key === getHealthConnectConsentKey('user-1') ? 'true' : null,
+      ),
     );
     const { result } = await renderHook(() => useWorkoutImport(), { wrapper: Wrapper });
 
@@ -363,9 +418,11 @@ describe('useWorkoutImport', () => {
       Promise.resolve(
         key === getConnectionKey('user-1')
           ? 'true'
-          : key === HIDDEN_WORKOUTS_KEY
-            ? JSON.stringify([getWorkoutId(workout), null])
-            : null,
+          : key === getHealthConnectConsentKey('user-1')
+            ? 'true'
+            : key === HIDDEN_WORKOUTS_KEY
+              ? JSON.stringify([getWorkoutId(workout), null])
+              : null,
       ),
     );
     const { result } = await renderHook(() => useWorkoutImport({ autoSync: true }), { wrapper: Wrapper });
@@ -380,7 +437,13 @@ describe('useWorkoutImport', () => {
 
   it('continues reading workouts when the saved hidden list is malformed', async () => {
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : key === HIDDEN_WORKOUTS_KEY ? '{broken' : null),
+      Promise.resolve(
+        key === getConnectionKey('user-1') || key === getHealthConnectConsentKey('user-1')
+          ? 'true'
+          : key === HIDDEN_WORKOUTS_KEY
+            ? '{broken'
+            : null,
+      ),
     );
     const { result } = await renderHook(() => useWorkoutImport(), { wrapper: Wrapper });
 
@@ -408,7 +471,9 @@ describe('useWorkoutImport', () => {
     const newWorkout: WatchWorkout = { ...workout, sourceActivityId: 'new-health-record' };
     mockReadWorkouts.mockResolvedValue([workout, newWorkout]);
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : null),
+      Promise.resolve(
+        key === getConnectionKey('user-1') || key === getHealthConnectConsentKey('user-1') ? 'true' : null,
+      ),
     );
     server.use(
       http.post(`${BASE_URL}/activity/:userId/watch-import/check`, () =>
@@ -431,7 +496,9 @@ describe('useWorkoutImport', () => {
   it('uploads read workouts when the sync-candidate check is unavailable', async () => {
     mockReadWorkouts.mockResolvedValue([workout]);
     mockGetItemAsync.mockImplementation((key: string) =>
-      Promise.resolve(key === getConnectionKey('user-1') ? 'true' : null),
+      Promise.resolve(
+        key === getConnectionKey('user-1') || key === getHealthConnectConsentKey('user-1') ? 'true' : null,
+      ),
     );
     server.use(
       http.post(`${BASE_URL}/activity/:userId/watch-import/check`, () => new HttpResponse(null, { status: 500 })),

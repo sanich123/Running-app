@@ -104,6 +104,10 @@ export function getConnectionKey(userId: string | null): string | null {
   return userId ? `runich.watch.connected.${userId}` : null;
 }
 
+export function getHealthConnectConsentKey(userId: string | null): string | null {
+  return userId ? `runich.health-connect.read-consent.v1.${userId}` : null;
+}
+
 export function getHealthKitAuthorizationRequestKey(userId: string | null): string | null {
   return userId ? `runich.healthkit.authorization-requested.${userId}` : null;
 }

@@ -14,8 +14,8 @@ export const LEGAL_OPERATOR = {
 } as const;
 
 export const LEGAL_DOCUMENT_VERSION = {
-  russian: '21 октября 2026 г. Версия 1.5',
-  english: 'October 21, 2026. Version 1.5',
+  russian: '30 ноября 2026 г. Версия 1.6',
+  english: 'November 30, 2026. Version 1.6',
 } as const;
 
 export type LegalDocumentId = 'privacy' | 'consents' | 'agreement' | 'locationConsent' | 'accountDeletion';

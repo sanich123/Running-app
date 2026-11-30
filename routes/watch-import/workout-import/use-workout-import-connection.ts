@@ -8,6 +8,7 @@ import {
   getAutoSyncKey,
   getConnectionKey,
   getDiagnosticErrorCode,
+  getHealthConnectConsentKey,
   getHealthKitAuthorizationRequestKey,
   HIDDEN_WORKOUTS_KEY,
 } from './helpers';
@@ -61,17 +62,29 @@ export function useWorkoutImportConnection({
       const savedConnection = connectionKey ? SecureStore.getItemAsync(connectionKey) : Promise.resolve(null);
       const autoSyncKey = getAutoSyncKey(userId);
       const savedAutoSync = autoSyncKey ? SecureStore.getItemAsync(autoSyncKey) : Promise.resolve(null);
+      const healthConnectConsentKey = getHealthConnectConsentKey(userId);
+      const savedHealthConnectConsent =
+        Platform.OS === 'android' && healthConnectConsentKey
+          ? SecureStore.getItemAsync(healthConnectConsentKey).catch(() => null)
+          : Promise.resolve(null);
       const savedHiddenWorkouts = SecureStore.getItemAsync(HIDDEN_WORKOUTS_KEY);
 
       try {
-        const [nextAvailability, permissions, savedConnectionValue, savedAutoSyncValue, savedHiddenWorkoutsValue] =
-          await Promise.all([
-            RunichHealth.getAvailability(),
-            RunichHealth.getPermissions(),
-            savedConnection,
-            savedAutoSync,
-            savedHiddenWorkouts,
-          ]);
+        const [
+          nextAvailability,
+          permissions,
+          savedConnectionValue,
+          savedAutoSyncValue,
+          savedHealthConnectConsentValue,
+          savedHiddenWorkoutsValue,
+        ] = await Promise.all([
+          RunichHealth.getAvailability(),
+          RunichHealth.getPermissions(),
+          savedConnection,
+          savedAutoSync,
+          savedHealthConnectConsent,
+          savedHiddenWorkouts,
+        ]);
         if (!isActive()) return;
 
         restoreHiddenWorkoutIds(savedHiddenWorkoutsValue);
@@ -85,7 +98,9 @@ export function useWorkoutImportConnection({
             ? savedConnectionValue === 'true'
             : permissions.granted || savedConnectionValue === 'true');
         setIsConnected(connected);
-        if (connected && autoSync && userId && savedAutoSyncEnabled) {
+        const canAutoSync =
+          Platform.OS !== 'android' || (permissions.granted === true && savedHealthConnectConsentValue === 'true');
+        if (connected && autoSync && userId && savedAutoSyncEnabled && canAutoSync) {
           await syncLatestWorkouts(true, true);
           if (Platform.OS === 'ios' && connectionKey && (await SecureStore.getItemAsync(connectionKey)) !== 'true') {
             if (isActive()) setIsConnected(false);
