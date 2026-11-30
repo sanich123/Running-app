@@ -1,20 +1,21 @@
 import * as Linking from 'expo-linking';
-import { View, StyleSheet } from 'react-native';
+import { Platform, View, StyleSheet } from 'react-native';
 import { Stack } from 'expo-router';
 import { Button, Icon, Text, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
 import { useAppSelector } from '@R/typed-hooks';
 import CrossPlatformLayout from '@S/cross-platform-layout/cross-platform-layout';
-import { RUSTORE_APP_URL, UPDATE_APP_TEXT } from '../const';
+import { APP_STORE_APP_URL, RUSTORE_APP_URL, UPDATE_APP_TEXT } from '../const';
 
 export default function UpdateAppPage() {
   const { colors } = useTheme();
   const { language } = useAppSelector(({ settings }) => settings);
   const copy = UPDATE_APP_TEXT[language];
 
-  const openRuStore = async () => {
+  const openStore = async () => {
     try {
-      await Linking.openURL(RUSTORE_APP_URL);
+      const storeUrl = Platform.OS === 'ios' ? APP_STORE_APP_URL : RUSTORE_APP_URL;
+      await Linking.openURL(storeUrl);
     } catch {
       // Ignore the error when this device cannot open the store link.
     }
@@ -36,7 +37,7 @@ export default function UpdateAppPage() {
           </Text>
           <Button
             mode="contained"
-            onPress={() => void openRuStore()}
+            onPress={() => void openStore()}
             style={styles.button}
             contentStyle={styles.buttonContent}>
             {copy.action}

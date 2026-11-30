@@ -1,6 +1,7 @@
 import { LANGUAGES } from '@const/enums';
 
 export const RUSTORE_APP_URL = 'https://www.rustore.ru/catalog/app/com.sanich123.runningapp';
+export const APP_STORE_APP_URL = 'https://apps.apple.com/ru/app/runich/id6835362912';
 
 export const UPDATE_APP_TEXT = {
   [LANGUAGES.english]: {

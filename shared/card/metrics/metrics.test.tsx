@@ -157,9 +157,7 @@ describe('Card metrics', () => {
 
   it('prefetches the activity chart before opening the activity details page', async () => {
     const originalUserId = mockStore.getState().auth.userId;
-    const prefetch = jest
-      .spyOn(activityApi.util, 'prefetch')
-      .mockReturnValue((() => undefined) as ReturnType<typeof activityApi.util.prefetch>);
+    const prefetch = jest.spyOn(activityApi.util, 'prefetch').mockReturnValue(() => Promise.resolve());
     const user = userEvent.setup();
     mockStore.dispatch(setMockUserId('viewer-1'));
 
