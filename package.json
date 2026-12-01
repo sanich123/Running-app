@@ -131,6 +131,8 @@
     "validator": "^13.15.35"
   },
   "resolutions": {
+    "cross-spawn@npm:^7.0.3": "npm:^7.1.2",
+    "cross-spawn@npm:^7.0.6": "npm:^7.1.2",
     "expo-location": "patch:expo-location@npm%3A58.0.23#~/.yarn/patches/expo-location-npm-58.0.23-24c2c4561d.patch",
     "glob@npm:^10.4.1": "npm:^14.0.2",
     "glob@npm:^13.0.6": "npm:^14.0.2",
