@@ -126,6 +126,6 @@ describe('GroupInfoCard', () => {
     };
     await renderWithProviders(<GroupInfoCard group={closedGroup} />);
 
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].pending)).toBeDisabled();
+    expect(screen.getByRole('button', { name: GROUPS_COPY[LANGUAGES.english].pending })).toBeDisabled();
   });
 });

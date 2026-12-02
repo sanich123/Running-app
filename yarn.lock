@@ -3273,9 +3273,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@testing-library/react-native@npm:^14.1.0":
-  version: 14.1.0
-  resolution: "@testing-library/react-native@npm:14.1.0"
+"@testing-library/react-native@npm:^14.1.1":
+  version: 14.1.1
+  resolution: "@testing-library/react-native@npm:14.1.1"
   dependencies:
     jest-matcher-utils: "npm:^30.4.1"
     picocolors: "npm:^1.1.1"
@@ -3289,7 +3289,7 @@ __metadata:
   peerDependenciesMeta:
     jest:
       optional: true
-  checksum: 10c0/620129d24659d306d9fc7f3d8bf2674dfd7b25ace530b7f83408a268cbd78108a097d557db9474a7b1ea5a7ac2319e21078486826d9cde9a0560971b5e399ce2
+  checksum: 10c0/0d6a2e009244bc7e172772efe7810b8502e276509e7c14ea9b126834a965e75b17a9eb92899f7ed46eba714141942d5e12fd8bb35ad0b6a5e961c4bc3e2c82ce
   languageName: node
   linkType: hard
 
@@ -3306,7 +3306,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@turf/bbox@npm:*, @turf/bbox@npm:^7.4.0":
+"@turf/bbox@npm:*":
   version: 7.4.0
   resolution: "@turf/bbox@npm:7.4.0"
   dependencies:
@@ -3315,6 +3315,18 @@ __metadata:
     "@types/geojson": "npm:^7946.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/3828964cf0d7269a2e63a427420d8ad97237f82389157deaac50e660301ab354178cb2d96a6aa3ce2399ab60d11298a420dbda15a74d1bc21ebfbec0e4aa5793
+  languageName: node
+  linkType: hard
+
+"@turf/bbox@npm:^7.5.1":
+  version: 7.5.1
+  resolution: "@turf/bbox@npm:7.5.1"
+  dependencies:
+    "@turf/helpers": "npm:7.5.1"
+    "@turf/meta": "npm:7.5.1"
+    "@types/geojson": "npm:^7946.0.10"
+    tslib: "npm:^2.8.1"
+  checksum: 10c0/543d480d10ef78c7ae649b813040940bc0d20477c17e49393535e1ab102aee63de06d276431124ad01a1b0c5204132a34d2941bbedec8d1457d179d52e491267
   languageName: node
   linkType: hard
 
@@ -3348,15 +3360,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@turf/distance@npm:^7.4.0":
-  version: 7.4.0
-  resolution: "@turf/distance@npm:7.4.0"
+"@turf/distance@npm:^7.5.1":
+  version: 7.5.1
+  resolution: "@turf/distance@npm:7.5.1"
   dependencies:
-    "@turf/helpers": "npm:7.4.0"
-    "@turf/invariant": "npm:7.4.0"
+    "@turf/helpers": "npm:7.5.1"
+    "@turf/invariant": "npm:7.5.1"
     "@types/geojson": "npm:^7946.0.10"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/0f372ede39894995df9a98383769411b86be1c4f23ca746bf00d138073c464f36e35b40265189a1b3dfc9559592b3b20458389176102a5045c2f67d3cf685227
+  checksum: 10c0/3d862d94a290fc1e7070dae19bb612bc2a7c5e0e5eb808f79cd9ff4b6044f69436292eae3f4b44ff5120c27ab787cde9e9561fde65ec40498b9cb4da4f483fdb
   languageName: node
   linkType: hard
 
@@ -3377,14 +3389,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@turf/invariant@npm:7.4.0":
-  version: 7.4.0
-  resolution: "@turf/invariant@npm:7.4.0"
+"@turf/helpers@npm:7.5.1":
+  version: 7.5.1
+  resolution: "@turf/helpers@npm:7.5.1"
   dependencies:
-    "@turf/helpers": "npm:7.4.0"
     "@types/geojson": "npm:^7946.0.10"
     tslib: "npm:^2.8.1"
-  checksum: 10c0/d8ddc9883699471cf578a41fb269aa0538f91fc2425ad0f79c1627cdaa717d23b3f0f5b803ee7052a054e9de79a7e31a83476850f4ab4a78679af4ef6f17b7b3
+  checksum: 10c0/2b29fe9124a849a58bcb0453d23c0c6b0810048b323e0cc729a33f719b789b4feb8e69ecdd34a487f91262fe41a4a0b130c898c1b6dadd0d84e6e44b5ec79b9e
+  languageName: node
+  linkType: hard
+
+"@turf/invariant@npm:7.5.1":
+  version: 7.5.1
+  resolution: "@turf/invariant@npm:7.5.1"
+  dependencies:
+    "@turf/helpers": "npm:7.5.1"
+    "@types/geojson": "npm:^7946.0.10"
+    tslib: "npm:^2.8.1"
+  checksum: 10c0/1c1c7f0f57b6954db0f15d00bfcf68326d6435fd2922b018335afd0b32d392b969957a4261c277e79f480a8fc7f00a56c18d8a109896d696ed1fe04f816c2c47
   languageName: node
   linkType: hard
 
@@ -3449,6 +3471,17 @@ __metadata:
     "@types/geojson": "npm:^7946.0.10"
     tslib: "npm:^2.8.1"
   checksum: 10c0/6d08c84c6573757d6f6df1272ea07d3f8daf4a81e83aa1fea2ed85cdc8047d984bcbc4ae3cc7708d374108c2cba92c78d6e885c475ff32a23ef54f77dc41e767
+  languageName: node
+  linkType: hard
+
+"@turf/meta@npm:7.5.1":
+  version: 7.5.1
+  resolution: "@turf/meta@npm:7.5.1"
+  dependencies:
+    "@turf/helpers": "npm:7.5.1"
+    "@types/geojson": "npm:^7946.0.10"
+    tslib: "npm:^2.8.1"
+  checksum: 10c0/0c5955c2215ea4d20a465b61a67b9745f55ef184b23ee9f3cba2d5475081dfc87d5f01e7da3d8cdd41fa90cdf8c5f3ec62f0ceadfe5c5617b38b2bd80cd420bf
   languageName: node
   linkType: hard
 
@@ -11185,9 +11218,9 @@ __metadata:
     "@react-native/jest-preset": "npm:~0.88.1"
     "@reduxjs/toolkit": "npm:^2.16.0"
     "@rnmapbox/maps": "npm:^10.3.19"
-    "@testing-library/react-native": "npm:^14.1.0"
-    "@turf/bbox": "npm:^7.4.0"
-    "@turf/distance": "npm:^7.4.0"
+    "@testing-library/react-native": "npm:^14.1.1"
+    "@turf/bbox": "npm:^7.5.1"
+    "@turf/distance": "npm:^7.5.1"
     "@types/jest": "npm:^30.0.0"
     "@types/react": "npm:~19.3.0"
     "@types/validator": "npm:^13.15.11"

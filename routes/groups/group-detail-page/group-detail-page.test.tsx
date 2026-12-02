@@ -118,7 +118,7 @@ describe('GroupDetailPage', () => {
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
 
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].pending)).toBeDisabled();
+    expect(screen.getByRole('button', { name: GROUPS_COPY[LANGUAGES.english].pending })).toBeDisabled();
     expect(screen.getByText('3 members')).toBeOnTheScreen();
   });
 
@@ -174,7 +174,7 @@ describe('GroupDetailPage', () => {
       expect(groupRequestUrls).toHaveLength(2);
       expect(mockSuccessToast).toHaveBeenCalledWith(GROUPS_COPY[LANGUAGES.english].requestSent);
     });
-    expect(await screen.findByText(GROUPS_COPY[LANGUAGES.english].pending)).toBeDisabled();
+    expect(await screen.findByRole('button', { name: GROUPS_COPY[LANGUAGES.english].pending })).toBeDisabled();
     expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].groupContentMembersOnly)).toBeNull();
     expect(joinRequestIds).toHaveLength(1);
   });
