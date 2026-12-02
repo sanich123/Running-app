@@ -5,6 +5,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { LABELS } from '@const/enums';
 import { FONT_FAMILIES } from '@const/fonts';
 import { useAppSelector } from '@R/typed-hooks';
+import { GROUPS_COPY } from '@Routes/groups/const';
 
 export default function GroupsLayout() {
   const { colors, dark } = useTheme();
@@ -54,8 +55,17 @@ export default function GroupsLayout() {
         title: LABELS[language].groups,
       })}>
       <Stack.Screen name="index" options={{ title: LABELS[language].groups }} />
+      <Stack.Screen name="search" options={{ title: GROUPS_COPY[language].search }} />
       <Stack.Screen name="create" options={{ title: language === 'russian' ? 'Создать группу' : 'Create group' }} />
       <Stack.Screen name="[groupId]" options={{ title: LABELS[language].groups }} />
+      <Stack.Screen name="[groupId]/members" options={{ title: GROUPS_COPY[language].membersTitle }} />
+      <Stack.Screen name="[groupId]/events" options={{ title: GROUPS_COPY[language].events }} />
+      <Stack.Screen name="[groupId]/event/[eventId]" options={{ title: GROUPS_COPY[language].eventDetailsTitle }} />
+      <Stack.Screen name="[groupId]/event/[eventId]/map" options={{ title: GROUPS_COPY[language].eventMapTitle }} />
+      <Stack.Screen
+        name="[groupId]/event/[eventId]/attendees"
+        options={{ title: GROUPS_COPY[language].eventAttendance }}
+      />
       <Stack.Screen
         name="[groupId]/edit"
         options={{ title: language === 'russian' ? 'Изменить группу' : 'Edit group' }}

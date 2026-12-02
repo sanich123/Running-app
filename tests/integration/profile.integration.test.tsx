@@ -1,3 +1,4 @@
+import type React from 'react';
 import { fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { LANGUAGES, ROUTES } from '@const/enums';
@@ -41,6 +42,10 @@ const mockProfileSettingsParams = {
 const mockSetParams = jest.fn((params: Record<string, string>) => Object.assign(mockProfileSettingsParams, params));
 
 jest.mock('expo-router', () => ({
+  useFocusEffect: (callback: () => void | (() => void)) => {
+    const { useEffect } = jest.requireActual('react') as typeof React;
+    useEffect(callback, [callback]);
+  },
   useLocalSearchParams: () => mockProfileSettingsParams,
   useGlobalSearchParams: () => mockProfileSettingsParams,
   usePathname: () => '/profile',

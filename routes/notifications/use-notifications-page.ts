@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { ROUTES } from '@const/enums';
+import { useRespondToGroupInvitationMutation } from '@R/services/groups/groups';
 import {
   useGetNotificationsInfiniteQuery,
   useGetUnreadNotificationCountQuery,
@@ -24,6 +25,7 @@ export function useNotificationsPage() {
   const { data: unreadCount = 0 } = useGetUnreadNotificationCountQuery();
   const [markRead] = useMarkNotificationReadMutation();
   const [markAllRead, { isLoading: isMarkingAll }] = useMarkAllNotificationsReadMutation();
+  const [respondToInvitation] = useRespondToGroupInvitationMutation();
   const notifications = data?.pages.flatMap((page) => page.notifications) ?? [];
 
   const navigateToNotification = (item: NotificationItem) => {
@@ -32,7 +34,11 @@ export function useNotificationsPage() {
     } else if (item.targetType === 'group-post') {
       push(`/groups/${item.targetId}` as never);
     } else if (item.targetType === 'group-event') {
-      push(`/groups/${item.targetId}?tab=events` as never);
+      push(
+        item.relatedId
+          ? (`/groups/${item.targetId}/event/${item.relatedId}` as never)
+          : (`/groups/${item.targetId}` as never),
+      );
     }
   };
 
@@ -68,6 +74,20 @@ export function useNotificationsPage() {
     }
   };
 
+  const respondToGroupInvitation = async (item: NotificationItem, status: 'accepted' | 'declined') => {
+    setBusyId(item.id);
+    try {
+      await respondToInvitation({ groupId: item.targetId, notificationId: item.id, status }).unwrap();
+      if (status === 'accepted') push(`/groups/${item.targetId}` as never);
+      return true;
+    } catch (error) {
+      errorToast(copy.groupInviteResponseError, error);
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return {
     busyId,
     copy,
@@ -84,6 +104,7 @@ export function useNotificationsPage() {
     navigateToNotification,
     openNotification,
     refetch,
+    respondToGroupInvitation,
     unreadCount,
   };
 }

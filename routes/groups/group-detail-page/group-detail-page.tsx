@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { ActivityIndicator, Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
 import { MAX_MOBILE_WIDTH } from '@const/const';
@@ -13,7 +13,9 @@ import GroupDetailHeaderActions from './group-detail-header-actions/group-detail
 import useGroupDetailHeaderActions from './group-detail-header-actions/use-group-detail-header-actions';
 import GroupDetailTabContent from './group-detail-tab-content/group-detail-tab-content';
 import GroupInfoCard from './group-info-card/group-info-card';
+import GroupInviteDialog from './group-invite-dialog/group-invite-dialog';
 import useGroupDetailPage from './use-group-detail-page';
+import type { GroupDetailScrollHandlerRef } from './types';
 
 export default function GroupDetailPage() {
   const { colors } = useTheme();
@@ -29,6 +31,11 @@ export default function GroupDetailPage() {
   const { loadError, retry } = copy;
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false);
   const [isReportDialogVisible, setIsReportDialogVisible] = useState(false);
+  const [isInviteDialogVisible, setIsInviteDialogVisible] = useState(false);
+  const listScrollHandler = useRef<GroupDetailScrollHandlerRef['current']>(null);
+  const handlePageScroll = (event: Parameters<NonNullable<typeof listScrollHandler.current>>[0]) => {
+    listScrollHandler.current?.(event);
+  };
   const isOwner = Boolean(group && (group.isOwner || group.createdByUserId === userId));
   const canManageGroup = Boolean(group && (group.canManage || isOwner));
 
@@ -71,12 +78,32 @@ export default function GroupDetailPage() {
                   <Stack.Toolbar.Spacer width={IOS_HEADER_ITEM_SPACING} />
                 ) : null}
                 {isActiveMember ? (
-                  <Stack.Toolbar.Button
-                    {...IOS_HEADER_ITEM_WIDTH_PROPS}
-                    icon="plus"
-                    accessibilityLabel={actionCopy.createContent}
-                    onPress={() => router.push(`/groups/${group.id}/create-content` as never)}
-                  />
+                  canManageGroup ? (
+                    <Stack.Toolbar.Menu
+                      {...IOS_HEADER_ITEM_WIDTH_PROPS}
+                      icon="plus"
+                      accessibilityLabel={actionCopy.createContent}>
+                      <Stack.Toolbar.MenuAction
+                        key="post"
+                        icon="pencil"
+                        onPress={() => router.push(`/groups/${group.id}/create-content?mode=post` as never)}>
+                        {actionCopy.createPost}
+                      </Stack.Toolbar.MenuAction>
+                      <Stack.Toolbar.MenuAction
+                        key="event"
+                        icon="calendar"
+                        onPress={() => router.push(`/groups/${group.id}/create-content?mode=event` as never)}>
+                        {actionCopy.createEvent}
+                      </Stack.Toolbar.MenuAction>
+                    </Stack.Toolbar.Menu>
+                  ) : (
+                    <Stack.Toolbar.Button
+                      {...IOS_HEADER_ITEM_WIDTH_PROPS}
+                      icon="plus"
+                      accessibilityLabel={actionCopy.createContent}
+                      onPress={() => router.push(`/groups/${group.id}/create-content?mode=post` as never)}
+                    />
+                  )
                 ) : null}
                 {(canManageGroup && group.privacy === 'closed') || isActiveMember ? (
                   <Stack.Toolbar.Spacer width={IOS_HEADER_ITEM_SPACING} />
@@ -161,10 +188,21 @@ export default function GroupDetailPage() {
               />
             </>
           ) : null}
-          <View style={[styles.page, Platform.OS === 'web' && styles.webPage, { backgroundColor: colors.background }]}>
-            <GroupInfoCard group={group} isRefreshing={isFetching} />
-            <GroupDetailTabContent group={group} isActiveMember={isActiveMember} />
-          </View>
+          <ScrollView
+            style={[styles.page, Platform.OS === 'web' && styles.webPage, { backgroundColor: colors.background }]}
+            contentContainerStyle={styles.pageContent}
+            onScroll={handlePageScroll}
+            scrollEventThrottle={200}
+            testID="group-detail-scroll">
+            <GroupInfoCard group={group} isRefreshing={isFetching} onInvite={() => setIsInviteDialogVisible(true)} />
+            <GroupDetailTabContent group={group} isActiveMember={isActiveMember} scrollHandlerRef={listScrollHandler} />
+            <GroupInviteDialog
+              groupId={group.id}
+              groupName={group.name}
+              visible={isInviteDialogVisible}
+              onDismiss={() => setIsInviteDialogVisible(false)}
+            />
+          </ScrollView>
         </>
       )}
     </>
@@ -174,6 +212,7 @@ export default function GroupDetailPage() {
 const styles = StyleSheet.create({
   loader: { flex: 1 },
   errorState: { flex: 1, justifyContent: 'center' },
-  page: { flex: 1, gap: 12, paddingHorizontal: 12, paddingTop: 12 },
+  page: { flex: 1 },
+  pageContent: { gap: 12, paddingBottom: 24, paddingHorizontal: 12, paddingTop: 12 },
   webPage: { alignSelf: 'center', maxWidth: MAX_MOBILE_WIDTH, width: '100%' },
 });

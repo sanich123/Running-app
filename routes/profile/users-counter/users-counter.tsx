@@ -47,9 +47,19 @@ export default function UsersCounter({ variant, isHidden = false }: UsersCounter
       onPress={() => {
         if (whosId) {
           if (variant === USERS_VARIANT.whoUserFollows) {
-            void dispatch(followersApi.endpoints.getYouFollowUsersByUserId.initiate(whosId, { subscribe: false }));
+            void dispatch(
+              followersApi.endpoints.getYouFollowUsersByUserId.initiate(whosId, {
+                subscribe: false,
+                forceRefetch: true,
+              }),
+            );
           } else {
-            void dispatch(followersApi.endpoints.getFollowersByUserId.initiate(whosId, { subscribe: false }));
+            void dispatch(
+              followersApi.endpoints.getFollowersByUserId.initiate(whosId, {
+                subscribe: false,
+                forceRefetch: true,
+              }),
+            );
           }
         }
         push(`/${whereToPush}/${whosId}`);

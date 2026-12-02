@@ -8,13 +8,10 @@ export default function useGroupsList(filters: GroupsQuery) {
   const { scope, search, sport } = filters;
   const { language } = useAppSelector(({ settings }) => settings);
   const copy = GROUPS_COPY[language];
-  const { data: groups = [], isLoading, isFetching, isError, error, refetch } = useGetGroupsQuery(filters);
+  const { currentData: groups = [], isLoading, isError, error, refetch } = useGetGroupsQuery(filters);
   const visibleGroups =
     scope === 'mine'
-      ? groups.filter(
-          ({ currentMembership, isOwner, privacy }) =>
-            isOwner || currentMembership?.status === 'active' || (privacy === 'open' && currentMembership === null),
-        )
+      ? groups.filter(({ currentMembership, isOwner }) => isOwner || currentMembership?.status === 'active')
       : groups;
 
   useFocusedAppPolling(
@@ -28,7 +25,6 @@ export default function useGroupsList(filters: GroupsQuery) {
     error,
     hasFilter: Boolean(search || sport),
     isError,
-    isFetching,
     isLoading,
     refetch,
     visibleGroups,

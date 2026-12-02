@@ -3,7 +3,6 @@ import { Stack, useRouter } from 'expo-router';
 import { useTheme } from 'react-native-paper';
 import { MAX_MOBILE_WIDTH } from '@const/const';
 import { IOS_HEADER_ITEM_WIDTH_PROPS } from '@S/header-toolbar-const';
-import GroupsFilterControls from './groups-filter-controls/groups-filter-controls';
 import GroupsList from './groups-list/groups-list';
 import GroupsPageHeaderActions from './groups-page-header-actions/groups-page-header-actions';
 import useGroupsPage from './use-groups-page';
@@ -23,6 +22,12 @@ export default function GroupsPage() {
           <Stack.Toolbar placement="right">
             <Stack.Toolbar.Button
               {...IOS_HEADER_ITEM_WIDTH_PROPS}
+              icon="magnifyingglass"
+              accessibilityLabel={page.copy.search}
+              onPress={() => router.push('/groups/search' as never)}
+            />
+            <Stack.Toolbar.Button
+              {...IOS_HEADER_ITEM_WIDTH_PROPS}
               icon="plus"
               accessibilityLabel={page.copy.create}
               onPress={() => router.push('/groups/create' as never)}
@@ -36,7 +41,6 @@ export default function GroupsPage() {
           Platform.OS === 'web' && styles.webContainer,
           { backgroundColor: colors.background },
         ]}>
-        <GroupsFilterControls filters={page.filters} onChange={page.setFilters} />
         <GroupsList filters={page.query} />
       </View>
     </>

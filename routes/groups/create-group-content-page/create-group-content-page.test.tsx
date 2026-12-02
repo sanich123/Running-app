@@ -207,7 +207,7 @@ describe('CreateGroupContentPage', () => {
     await renderLoadedPage();
 
     expect(screen.getByTestId('group-post-input')).toBeOnTheScreen();
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].createEvent)).toBeOnTheScreen();
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].createEvent)).not.toBeOnTheScreen();
   });
 
   it('keeps the post composer available on Android', async () => {
@@ -221,10 +221,10 @@ describe('CreateGroupContentPage', () => {
     }
   });
 
-  it('lets a manager switch to event creation', async () => {
+  it('shows event creation when the route requests it for a manager', async () => {
+    mockRouteParams.mockReturnValue({ groupId: 'group-1', mode: 'event' });
     await renderLoadedPage();
     const user = userEvent.setup();
-    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].createEvent));
     expect(screen.getByTestId('mock-create-event')).toBeOnTheScreen();
     await user.press(screen.getByTestId('mock-create-event'));
 
@@ -278,6 +278,7 @@ describe('CreateGroupContentPage', () => {
         feedPreference: 'all',
       },
     };
+    mockRouteParams.mockReturnValue({ groupId: 'group-1', mode: 'event' });
     await renderLoadedPage();
 
     expect(screen.getByTestId('group-post-input')).toBeOnTheScreen();
@@ -417,7 +418,7 @@ describe('CreateGroupContentPage', () => {
     mockRouteParams.mockReturnValue({ groupId: ['group-1', 'ignored'] });
     await renderWithProviders(<CreateGroupContentPage />, { store: testStore });
     await waitFor(() => expect(groupRequests).toHaveLength(1));
-    await waitFor(() => expect(screen.getByText(group.name)).toBeOnTheScreen());
+    expect(await screen.findByTestId('group-post-input')).toBeOnTheScreen();
   });
 
   it('skips the group lookup when the route parameter is absent', async () => {

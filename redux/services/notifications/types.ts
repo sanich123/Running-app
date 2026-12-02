@@ -1,6 +1,7 @@
 export interface NotificationItem {
   id: string;
   type: 'activity-like' | 'comment' | 'comment-like' | string;
+  actionStatus?: 'pending' | 'accepted' | 'declined' | null;
   targetType: string;
   targetId: string;
   relatedId: string | null;

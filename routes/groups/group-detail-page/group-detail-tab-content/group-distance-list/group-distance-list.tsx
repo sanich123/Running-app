@@ -1,11 +1,19 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, IconButton, Text } from 'react-native-paper';
 import ErrorComponent from '@S/error-component/error-component';
 import GroupMemberRow from '../../../group-member-row/group-member-row';
 import useGroupDistanceList from './use-group-distance-list';
+import type { GroupDetailScrollHandlerRef } from '../../types';
 import type { GroupDetails } from '@R/services/groups/types';
 
-export default function GroupDistanceList({ group }: { group: GroupDetails }) {
+export default function GroupDistanceList({
+  group,
+  scrollHandlerRef,
+}: {
+  group: GroupDetails;
+  scrollHandlerRef?: GroupDetailScrollHandlerRef;
+}) {
   const {
     canGoToNextMonth,
     canSeeStatistics,
@@ -31,13 +39,16 @@ export default function GroupDistanceList({ group }: { group: GroupDetails }) {
     noMonthlyStats,
   } = copy;
   const locale = language === 'russian' ? 'ru-RU' : 'en-US';
+  useEffect(() => {
+    if (!scrollHandlerRef) return;
+    scrollHandlerRef.current = onScroll;
+    return () => {
+      if (scrollHandlerRef.current === onScroll) scrollHandlerRef.current = null;
+    };
+  }, [onScroll, scrollHandlerRef]);
 
   return canSeeStatistics ? (
-    <ScrollView
-      contentContainerStyle={styles.listContent}
-      onScroll={onScroll}
-      scrollEventThrottle={200}
-      testID="group-detail-scroll">
+    <View testID="group-detail-list">
       <View style={styles.section}>
         <View style={styles.monthControls}>
           <IconButton icon="chevron-left" accessibilityLabel={previousMonthLabel} onPress={previousMonth} />
@@ -76,15 +87,14 @@ export default function GroupDistanceList({ group }: { group: GroupDetails }) {
         )}
         {isFetchingNextPage ? <ActivityIndicator style={styles.nextPageLoader} /> : null}
       </View>
-    </ScrollView>
+    </View>
   ) : (
     <View />
   );
 }
 
 const styles = StyleSheet.create({
-  listContent: { flexGrow: 1, paddingBottom: 24 },
-  section: { flex: 1, gap: 10 },
+  section: { gap: 10 },
   monthControls: { alignItems: 'center', flexDirection: 'row', justifyContent: 'center' },
   monthLabel: { minWidth: 140, textAlign: 'center', textTransform: 'capitalize' },
   emptyText: { alignSelf: 'center', flex: 1, marginTop: 12, textAlign: 'center', textAlignVertical: 'center' },

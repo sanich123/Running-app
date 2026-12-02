@@ -56,6 +56,7 @@ describe('GroupDetailHeaderActions', () => {
     expect(screen.getByText(String(group.pendingRequestCount))).toBeOnTheScreen();
     await user.press(screen.getByLabelText(copy.manageRequests));
     await user.press(screen.getByTestId('group-create-content-header-button'));
+    await user.press(screen.getByText(copy.createEvent));
     await user.press(screen.getByLabelText(copy.groupActions));
     await user.press(screen.getByText(copy.deleteGroup));
     expect(screen.getByText(copy.deleteGroupTitle)).toBeOnTheScreen();
@@ -66,7 +67,7 @@ describe('GroupDetailHeaderActions', () => {
       expect(mockReplace).toHaveBeenCalledWith('/groups');
     });
     expect(mockPush).toHaveBeenCalledWith(`/groups/${group.id}/requests`);
-    expect(mockPush).toHaveBeenCalledWith(`/groups/${group.id}/create-content`);
+    expect(mockPush).toHaveBeenCalledWith(`/groups/${group.id}/create-content?mode=event`);
     expect(mockSuccessToast).toHaveBeenCalledWith(copy.groupDeleted);
   });
 

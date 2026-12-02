@@ -1,6 +1,5 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
-import { StyleSheet } from 'react-native';
 import { LANGUAGES } from '@const/enums';
 import { changeLanguage } from '@R/slices/settings/settings';
 import { BASE_URL } from '@T/utils/handlers';
@@ -10,6 +9,7 @@ import { renderWithProviders } from '@T/utils/test-utils';
 import { GROUPS_COPY } from '../../../const';
 import { GROUP_FIXTURE } from '../../../test-fixtures';
 import GroupEventsTab from './group-events-tab';
+import type { GroupDetailScrollHandler } from '../../types';
 import type { GroupDetails } from '@R/services/groups/types';
 
 const group: GroupDetails = { ...GROUP_FIXTURE, updatedAt: GROUP_FIXTURE.createdAt };
@@ -53,7 +53,7 @@ describe('GroupEventsTab', () => {
     await renderWithProviders(<GroupEventsTab group={group} />);
 
     expect(await screen.findByText('Sunday long run')).toBeOnTheScreen();
-    expect(screen.getByText('Gorky Park')).toBeOnTheScreen();
+    expect(screen.getByText('Sun · Gorky Park')).toBeOnTheScreen();
     expect(screen.getByText('Running · 8 km')).toBeOnTheScreen();
 
     await userEvent.press(screen.getByText(copy.pastEvents));
@@ -76,8 +76,20 @@ describe('GroupEventsTab', () => {
     await renderWithProviders(<GroupEventsTab group={group} />);
 
     expect(await screen.findByText(copy.noUpcomingEvents)).toBeOnTheScreen();
-    expect(StyleSheet.flatten(screen.getByTestId('group-detail-scroll').props.contentContainerStyle)).toEqual(
-      expect.objectContaining({ flexGrow: 1 }),
+    expect(screen.getByText(copy.noUpcomingEvents)).toBeOnTheScreen();
+  });
+
+  it('clears the preview scroll handler when the tab unmounts', async () => {
+    const scrollHandlerRef: { current: GroupDetailScrollHandler | null } = { current: null };
+    const rendered = await renderWithProviders(
+      <GroupEventsTab group={group} isPreview scrollHandlerRef={scrollHandlerRef} />,
     );
+
+    await screen.findByText('Sunday long run');
+    expect(scrollHandlerRef.current).toEqual(expect.any(Function));
+
+    await act(async () => rendered.unmount());
+
+    expect(scrollHandlerRef.current).toBeNull();
   });
 });

@@ -14,10 +14,11 @@ import type { GroupDetails } from '@R/services/groups/types';
 
 const groupRequests: string[] = [];
 let failFirstPostsRequest = false;
+let mockTabParam: string | undefined = 'posts';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: jest.fn() }),
-  useLocalSearchParams: () => ({ tab: 'posts' }),
+  useLocalSearchParams: () => ({ tab: mockTabParam }),
 }));
 
 const group: GroupDetails = {
@@ -30,6 +31,7 @@ describe('GroupDetailTabContent', () => {
     jest.clearAllMocks();
     groupRequests.length = 0;
     failFirstPostsRequest = false;
+    mockTabParam = 'posts';
     server.use(
       http.get(`${BASE_URL}/groups/group-1/members`, () => {
         groupRequests.push('members');
@@ -67,13 +69,25 @@ describe('GroupDetailTabContent', () => {
     await waitFor(() => expect(groupRequests.filter((request) => request === 'posts')).toHaveLength(2));
   });
 
+  it('selects the distance tab when the group route has no tab', async () => {
+    mockTabParam = undefined;
+    const copy = GROUPS_COPY[LANGUAGES.english];
+    await renderWithProviders(<GroupDetailTabContent group={group} isActiveMember />);
+
+    expect(await screen.findByText(copy.noMonthlyStats)).toBeOnTheScreen();
+    expect(groupRequests).toContain('statistics');
+    expect(groupRequests).not.toContain('posts');
+    expect(groupRequests).not.toContain('events');
+  });
+
   it('hides group tabs and skips tab queries for a visitor', async () => {
     const copy = GROUPS_COPY[LANGUAGES.english];
     await renderWithProviders(<GroupDetailTabContent group={group} isActiveMember={false} />);
 
     expect(screen.getByText(copy.groupContentMembersOnly)).toBeOnTheScreen();
-    expect(screen.queryByLabelText(copy.membersTab)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(copy.distanceTab)).not.toBeOnTheScreen();
     expect(screen.queryByLabelText(copy.postsTab)).not.toBeOnTheScreen();
+    expect(screen.queryByLabelText(copy.events)).not.toBeOnTheScreen();
     expect(screen.getByTestId('group-detail-access-gate').props.style).toEqual(
       expect.objectContaining({ flex: 1, justifyContent: 'center' }),
     );

@@ -99,6 +99,27 @@ export interface UpdateGroupMemberRequest {
   status: 'active' | 'rejected' | 'removed';
 }
 
+export interface InviteGroupMembersRequest {
+  groupId: string;
+  inviteeUserIds: string[];
+}
+
+export interface InviteGroupMembersResult {
+  sentCount: number;
+  skippedCount: number;
+}
+
+export interface RespondToGroupInvitationRequest {
+  groupId: string;
+  notificationId: string;
+  status: 'accepted' | 'declined';
+}
+
+export interface RespondToGroupInvitationResult {
+  groupId: string;
+  status: 'accepted' | 'declined';
+}
+
 export interface GroupMemberUpdateResult {
   userId: string;
   role: GroupMemberRole;
@@ -163,10 +184,36 @@ export interface GroupEvent {
   title: string;
   description: string | null;
   locationName: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   sport: GroupSport | null;
   distanceKm: number | null;
   startsAt: string;
   createdAt: string;
+}
+
+export type GroupEventAttendanceStatus = 'going' | 'maybe' | 'not_going';
+
+export interface GroupEventAttendee {
+  userId: string;
+  status: GroupEventAttendanceStatus;
+  profile: { name: string | null; surname: string | null; profilePhoto: string | null } | null;
+}
+
+export interface GroupEventDetails extends GroupEvent {
+  attendees: GroupEventAttendee[];
+  attendanceCounts: Record<GroupEventAttendanceStatus, number>;
+  currentUserStatus: GroupEventAttendanceStatus | null;
+  canRespond: boolean;
+}
+
+export interface GroupEventDetailsQuery {
+  groupId: string;
+  eventId: string;
+}
+
+export interface UpdateGroupEventAttendanceRequest extends GroupEventDetailsQuery {
+  status: GroupEventAttendanceStatus;
 }
 
 export interface GroupEventsQuery {
@@ -179,6 +226,8 @@ export interface CreateGroupEventRequest {
   title: string;
   description?: string;
   locationName?: string;
+  latitude?: number;
+  longitude?: number;
   sport?: GroupSport;
   distanceKm?: number;
   startsAt: string;

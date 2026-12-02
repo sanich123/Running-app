@@ -104,6 +104,34 @@ describe('GroupInfoCard', () => {
     expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
   });
 
+  it('lets an active group member open the invitation flow', async () => {
+    const onInvite = jest.fn();
+    await renderWithProviders(
+      <GroupInfoCard
+        group={{
+          ...group,
+          currentMembership: {
+            status: 'active',
+            role: 'member',
+            notificationPreference: 'all',
+            feedPreference: 'all',
+          },
+        }}
+        onInvite={onInvite}
+      />,
+    );
+
+    await userEvent.press(screen.getByTestId('group-invite-button'));
+
+    expect(onInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not show invitations to a group visitor', async () => {
+    await renderWithProviders(<GroupInfoCard group={group} onInvite={jest.fn()} />);
+
+    expect(screen.queryByTestId('group-invite-button')).toBeNull();
+  });
+
   it('uses the matching active join result while membership refreshes', async () => {
     await renderWithProviders(<GroupInfoCard group={{ ...group, currentMembership: null }} isRefreshing />);
 

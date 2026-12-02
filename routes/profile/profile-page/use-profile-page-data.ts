@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import { Platform } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useGetAllActivityMediaByUserIdInfiniteQuery } from '@R/services/activity/activity';
 import { useGetFollowersByUserIdQuery, useGetYouFollowUsersByUserIdQuery } from '@R/services/followers/followers';
 import { useGetUserProfileByUserIdQuery } from '@R/services/profile/profile';
@@ -32,16 +33,32 @@ export default function useProfilePageData() {
     { userId: profileUserId, take: 4 },
     { skip: !shouldLoadMedia },
   );
-  const followingQuery = useGetYouFollowUsersByUserIdQuery(profileUserId, { skip: !shouldLoadFollowLists });
-  const followersQuery = useGetFollowersByUserIdQuery(profileUserId, { skip: !shouldLoadFollowLists });
+  const {
+    isSuccess: isFollowingSuccess,
+    isError: isFollowingError,
+    refetch: refetchFollowing,
+  } = useGetYouFollowUsersByUserIdQuery(profileUserId, { skip: !shouldLoadFollowLists });
+  const {
+    isSuccess: isFollowersSuccess,
+    isError: isFollowersError,
+    refetch: refetchFollowers,
+  } = useGetFollowersByUserIdQuery(profileUserId, { skip: !shouldLoadFollowLists });
+  useFocusEffect(
+    useCallback(() => {
+      if (!shouldLoadFollowLists) return;
+
+      void refetchFollowing();
+      void refetchFollowers();
+    }, [refetchFollowers, refetchFollowing, shouldLoadFollowLists]),
+  );
   const statisticsQuery = useGetAllTimeStatisticsByUserIdQuery(
     { userId: profileUserId },
     { skip: !shouldLoadStatistics },
   );
   const hasPendingContentQuery = [
     shouldLoadMedia && !mediaQuery.isSuccess && !mediaQuery.isError,
-    shouldLoadFollowLists && !followingQuery.isSuccess && !followingQuery.isError,
-    shouldLoadFollowLists && !followersQuery.isSuccess && !followersQuery.isError,
+    shouldLoadFollowLists && !isFollowingSuccess && !isFollowingError,
+    shouldLoadFollowLists && !isFollowersSuccess && !isFollowersError,
     shouldLoadStatistics && !statisticsQuery.isSuccess && !statisticsQuery.isError,
   ].some(Boolean);
   const isContentLoading = isLoading || (profileResolved && hasPendingContentQuery);

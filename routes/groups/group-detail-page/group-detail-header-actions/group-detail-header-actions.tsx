@@ -12,6 +12,8 @@ export default function GroupDetailHeaderActions({ group, isActiveMember }: Grou
   const {
     manageRequests,
     createContent,
+    createPost,
+    createEvent,
     groupActions,
     share,
     editGroup,
@@ -27,6 +29,7 @@ export default function GroupDetailHeaderActions({ group, isActiveMember }: Grou
   const isOwner = groupIsOwner || createdByUserId === userId;
   const canManageGroup = canManage || isOwner;
   const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isCreateMenuVisible, setIsCreateMenuVisible] = useState(false);
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false);
   const [isReportDialogVisible, setIsReportDialogVisible] = useState(false);
 
@@ -48,13 +51,45 @@ export default function GroupDetailHeaderActions({ group, isActiveMember }: Grou
           </View>
         ) : null}
         {isActiveMember ? (
-          <IconButton
-            icon="plus"
-            accessibilityLabel={createContent}
-            testID="group-create-content-header-button"
-            onPress={() => router.push(`/groups/${id}/create-content` as never)}
-            style={styles.headerActionButton}
-          />
+          canManageGroup ? (
+            <Menu
+              visible={isCreateMenuVisible}
+              onDismiss={() => setIsCreateMenuVisible(false)}
+              anchor={
+                <IconButton
+                  icon="plus"
+                  accessibilityLabel={createContent}
+                  testID="group-create-content-header-button"
+                  onPress={() => setIsCreateMenuVisible(true)}
+                  style={styles.headerActionButton}
+                />
+              }>
+              <Menu.Item
+                leadingIcon="pencil-outline"
+                onPress={() => {
+                  setIsCreateMenuVisible(false);
+                  router.push(`/groups/${id}/create-content?mode=post` as never);
+                }}
+                title={createPost}
+              />
+              <Menu.Item
+                leadingIcon="calendar-plus"
+                onPress={() => {
+                  setIsCreateMenuVisible(false);
+                  router.push(`/groups/${id}/create-content?mode=event` as never);
+                }}
+                title={createEvent}
+              />
+            </Menu>
+          ) : (
+            <IconButton
+              icon="plus"
+              accessibilityLabel={createContent}
+              testID="group-create-content-header-button"
+              onPress={() => router.push(`/groups/${id}/create-content?mode=post` as never)}
+              style={styles.headerActionButton}
+            />
+          )
         ) : null}
         <Menu
           visible={isMenuVisible}

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Button, SegmentedButtons, Surface, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Surface, Text, useTheme } from 'react-native-paper';
 import { useForm, useWatch } from 'react-hook-form';
 import { useCreateGroupPostMutation, useGetGroupByIdQuery, useJoinGroupMutation } from '@R/services/groups/groups';
 import { useAppSelector } from '@R/typed-hooks';
@@ -16,13 +16,13 @@ import type { ComposerMode } from './types';
 
 export default function CreateGroupContentPage() {
   const router = useRouter();
-  const { groupId: rawGroupId } = useLocalSearchParams<{ groupId: string }>();
+  const { groupId: rawGroupId, mode: rawMode } = useLocalSearchParams<{ groupId: string; mode?: string | string[] }>();
   const groupId = Array.isArray(rawGroupId) ? rawGroupId[0] : rawGroupId;
+  const requestedMode = Array.isArray(rawMode) ? rawMode[0] : rawMode;
   const { colors } = useTheme();
   const { language } = useAppSelector(({ settings }) => settings);
   const { userId } = useAppSelector(({ auth }) => auth);
   const {
-    createContent,
     loadError,
     retry,
     postAccessDenied,
@@ -37,7 +37,6 @@ export default function CreateGroupContentPage() {
     postError,
     publishPost,
   } = GROUPS_COPY[language];
-  const [mode, setMode] = useState<ComposerMode>('post');
   const {
     data: group,
     isLoading,
@@ -62,11 +61,12 @@ export default function CreateGroupContentPage() {
       : group?.currentMembership;
   const canCreatePost = Boolean(group && (isGroupOwner || membership?.status === 'active'));
   const canCreateEvent = Boolean(group?.canManage || isGroupOwner);
+  const mode: ComposerMode = requestedMode === 'event' && canCreateEvent ? 'event' : 'post';
   const isResolvingMembership = Boolean(isFetching && !membership && !isGroupOwner);
 
   return (
     <>
-      <Stack.Screen options={{ title: createContent }} />
+      <Stack.Screen options={{ title: mode === 'event' ? createEvent : createPostCopy }} />
       {isLoading || isResolvingMembership ? (
         <ActivityIndicator style={styles.loader} />
       ) : isError || !group ? (
@@ -84,21 +84,6 @@ export default function CreateGroupContentPage() {
           style={[styles.screen, { backgroundColor: colors.background }]}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-              {group.name}
-            </Text>
-            {canCreateEvent ? (
-              <SegmentedButtons
-                value={mode}
-                onValueChange={(value) => {
-                  if (value === 'post' || value === 'event') setMode(value);
-                }}
-                buttons={[
-                  { value: 'post', label: createPostCopy, icon: 'pencil-outline' },
-                  { value: 'event', label: createEvent, icon: 'calendar-plus' },
-                ]}
-              />
-            ) : null}
             {mode === 'event' && canCreateEvent ? (
               <GroupEventForm
                 groupId={group.id}
@@ -111,9 +96,6 @@ export default function CreateGroupContentPage() {
               />
             ) : (
               <Surface style={[styles.postForm, { backgroundColor: colors.surface }]} elevation={1}>
-                <Text variant="titleLarge" style={styles.formTitle}>
-                  {createPostCopy}
-                </Text>
                 <CustomTextInput<{ text: string }>
                   control={control}
                   fieldName="text"
@@ -162,9 +144,8 @@ export default function CreateGroupContentPage() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  content: { alignSelf: 'center', gap: 12, maxWidth: 720, padding: 16, paddingBottom: 32, width: '100%' },
+  content: { alignSelf: 'center', gap: 12, maxWidth: 720, paddingHorizontal: 12, width: '100%' },
   postForm: { borderRadius: 20, gap: 12, padding: 16 },
-  formTitle: { fontWeight: '700' },
   loader: { flex: 1 },
   feedback: { flex: 1, justifyContent: 'center', padding: 16 },
 });

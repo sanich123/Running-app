@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { DatePickerModal, TimePickerModal } from 'react-native-paper-dates';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Icon, Surface, Text, useTheme } from 'react-native-paper';
+import { Button, Icon, Text, TextInput, useTheme } from 'react-native-paper';
 import { useForm, useWatch } from 'react-hook-form';
 import { LANGUAGES } from '@const/enums';
 import { useCreateGroupEventMutation } from '@R/services/groups/groups';
-import { useAppSelector } from '@R/typed-hooks';
+import { useAppSelector, useAppShallowSelector } from '@R/typed-hooks';
 import { DATE_TIME_PICKER } from '@Routes/save-activity-page/date-picker/const';
 import { formatSelectedDate, setTimeOnDate } from '@Routes/save-activity-page/date-picker/utils';
 import CustomTextInput from '@S/custom-text-input/custom-text-input';
 import { errorToast } from '@S/error-toast/error-toast';
 import { GROUP_SPORTS } from '../../const';
+import GroupEventLocationPicker from './group-event-location-picker/group-event-location-picker';
 import type { GroupEventFormValues } from '../types';
 import type { GroupEventFormProps } from './types';
 import type { GroupSport } from '@R/services/groups/types';
@@ -39,7 +40,7 @@ export default function GroupEventForm({ groupId, groupSports = GROUP_SPORTS, co
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [timePickerOpen, setTimePickerOpen] = useState(false);
   const sport: GroupSport = availableSports[0] ?? 'run';
-  const { control, reset } = useForm<GroupEventFormValues>({
+  const { control, reset, setValue } = useForm<GroupEventFormValues>({
     defaultValues: { title: '', description: '', locationName: '', distanceKm: '' },
   });
   const title = useWatch({ control, name: 'title', defaultValue: '' });
@@ -47,13 +48,36 @@ export default function GroupEventForm({ groupId, groupSports = GROUP_SPORTS, co
   const description = useWatch({ control, name: 'description', defaultValue: '' });
   const locationName = useWatch({ control, name: 'locationName', defaultValue: '' });
   const [createEvent, { isLoading: isCreating }] = useCreateGroupEventMutation();
+  const { lastPosition, initialLocation } = useAppShallowSelector(({ location }) => ({
+    lastPosition: location.lastPosition,
+    initialLocation: location.initialLocation,
+  }));
+  const currentLocation = lastPosition ?? initialLocation;
+  const defaultMapCoordinate: [number, number] = currentLocation
+    ? [currentLocation.coords.longitude, currentLocation.coords.latitude]
+    : [37.6173, 55.7558];
+  const [locationCoordinate, setLocationCoordinate] = useState<[number, number] | null>(null);
+  const [mapCenter, setMapCenter] = useState<[number, number]>(defaultMapCoordinate);
+  const [isLocationPickerVisible, setIsLocationPickerVisible] = useState(false);
   const dateTimeCopy = DATE_TIME_PICKER[language];
 
+  const openLocationPicker = () => {
+    const center = locationCoordinate ?? defaultMapCoordinate;
+    setMapCenter(center);
+    setIsLocationPickerVisible(true);
+  };
+
+  const confirmLocation = (coordinate: [number, number], resolvedName: string) => {
+    const longitude = Number(coordinate[0]);
+    const latitude = Number(coordinate[1]);
+    if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return errorToast(eventLocationInvalid);
+    setLocationCoordinate([longitude, latitude]);
+    setValue('locationName', resolvedName, { shouldDirty: true, shouldValidate: true });
+    setIsLocationPickerVisible(false);
+  };
+
   return (
-    <Surface style={[styles.form, { backgroundColor: colors.surface }]} elevation={1}>
-      <Text variant="titleLarge" style={styles.formTitle}>
-        {createEventCopy}
-      </Text>
+    <View style={styles.form}>
       <CustomTextInput<GroupEventFormValues>
         control={control}
         fieldName="title"
@@ -78,13 +102,26 @@ export default function GroupEventForm({ groupId, groupSports = GROUP_SPORTS, co
         multiline
         validation={{ required: eventDescriptionInvalid }}
       />
-      <CustomTextInput<GroupEventFormValues>
-        control={control}
-        fieldName="locationName"
-        label={eventLocation}
-        maxLength={160}
-        validation={{ required: eventLocationInvalid }}
-      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={eventLocation}
+        testID="group-event-location-input"
+        onPress={() => void openLocationPicker()}>
+        <View pointerEvents="none">
+          <TextInput
+            label={eventLocation}
+            mode="outlined"
+            value={locationName}
+            editable={false}
+            maxLength={160}
+            testID="group-event-location-display"
+            right={<TextInput.Icon icon="map-marker-outline" />}
+            style={{ backgroundColor: colors.surface, fontSize: 15, marginTop: 12, minHeight: 52 }}
+            outlineStyle={{ borderRadius: 8 }}
+            outlineColor={colors.outlineVariant}
+          />
+        </View>
+      </Pressable>
       <View style={styles.field}>
         <Text variant="labelLarge">{eventStartsAt}</Text>
         <Pressable
@@ -111,7 +148,7 @@ export default function GroupEventForm({ groupId, groupSports = GROUP_SPORTS, co
         onPress={async () => {
           if (title.trim().length < 2) return errorToast(eventTitleInvalid);
           if (!description.trim()) return errorToast(eventDescriptionInvalid);
-          if (!locationName.trim()) return errorToast(eventLocationInvalid);
+          if (!locationName.trim() || !locationCoordinate) return errorToast(eventLocationInvalid);
           if (startsAt.getTime() <= Date.now()) return errorToast(eventDateInvalid);
           const normalizedDistanceText = distanceText.trim().replace(',', '.');
           const distanceKm = normalizedDistanceText ? Number(normalizedDistanceText) : undefined;
@@ -129,10 +166,15 @@ export default function GroupEventForm({ groupId, groupSports = GROUP_SPORTS, co
               ...(distanceKm !== undefined ? { distanceKm } : {}),
               description: description.trim(),
               locationName: locationName.trim(),
+              latitude: locationCoordinate[1],
+              longitude: locationCoordinate[0],
               startsAt: startsAt.toISOString(),
             }).unwrap();
             if (onCreated) onCreated();
-            else reset({ title: '', description: '', locationName: '', distanceKm: '' });
+            else {
+              reset({ title: '', description: '', locationName: '', distanceKm: '' });
+              setLocationCoordinate(null);
+            }
           } catch (error) {
             errorToast(eventError, error);
           }
@@ -171,13 +213,19 @@ export default function GroupEventForm({ groupId, groupSports = GROUP_SPORTS, co
           setTimePickerOpen(false);
         }}
       />
-    </Surface>
+      <GroupEventLocationPicker
+        visible={isLocationPickerVisible}
+        initialCoordinate={mapCenter}
+        copy={copy}
+        onDismiss={() => setIsLocationPickerVisible(false)}
+        onConfirm={confirmLocation}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  form: { borderRadius: 20, gap: 12, padding: 16 },
-  formTitle: { fontWeight: '700' },
+  form: { gap: 12 },
   field: { gap: 8 },
   dateButton: {
     alignItems: 'center',

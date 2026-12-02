@@ -1,3 +1,4 @@
+import type React from 'react';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { delay, http, HttpResponse } from 'msw';
 import { Platform } from 'react-native';
@@ -15,9 +16,14 @@ import ProfilePage from './profile-page';
 
 const mockPathname = `/${ROUTES.profile}`;
 const mockPush = jest.fn();
+let mockProfileRouteId: string | undefined = MOCK_SERVER_IDS.userId;
 const originalPlatformOS = Platform.OS;
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ id: MOCK_SERVER_IDS.userId }),
+  useFocusEffect: (callback: () => void | (() => void)) => {
+    const { useEffect } = jest.requireActual('react') as typeof React;
+    useEffect(callback, [callback]);
+  },
+  useLocalSearchParams: () => ({ id: mockProfileRouteId }),
   usePathname: () => mockPathname,
   useRouter: () => ({ push: mockPush }),
 }));
@@ -38,6 +44,7 @@ jest.mock('../users-counter/users-counter', () => {
 
 describe('ProfilePage', () => {
   beforeEach(() => {
+    mockProfileRouteId = MOCK_SERVER_IDS.userId;
     mockPush.mockReset();
     mockStore.dispatch(runichApi.util.resetApiState());
     mockStore.dispatch(setMockUserId(MOCK_SERVER_IDS.userId));
@@ -88,6 +95,22 @@ describe('ProfilePage', () => {
     });
     expect(screen.getByTestId('profile-statistics')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-users-counter-whoUserFollows')).toBeOnTheScreen();
+  });
+
+  it('uses the signed-in user when the route has no profile id', async () => {
+    mockProfileRouteId = undefined;
+    let requestedProfileId = '';
+    server.use(
+      http.get(`${BASE_URL}/user/:userId/profile`, ({ params }) => {
+        requestedProfileId = String(params.userId);
+        return HttpResponse.json(MOCK_SERVER_PROFILE);
+      }),
+    );
+
+    await renderWithProviders(<ProfilePage />);
+
+    expect(await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`)).toBeOnTheScreen();
+    expect(requestedProfileId).toBe(MOCK_SERVER_IDS.userId);
   });
 
   it('hides following and followers lists from other users when enabled', async () => {

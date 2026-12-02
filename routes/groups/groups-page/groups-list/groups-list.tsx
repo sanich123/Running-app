@@ -36,6 +36,7 @@ export default function GroupsList({ filters }: { filters: GroupsQuery }) {
       data={visibleGroups}
       keyExtractor={({ id }) => id}
       contentContainerStyle={styles.list}
+      keyboardShouldPersistTaps="handled"
       refreshing={isRefreshing}
       onRefresh={refresh}
       renderItem={({ item: group }) => <GroupCard group={group} />}
