@@ -18,7 +18,9 @@ import { errorToast } from '@S/error-toast/error-toast';
 import { MIGRATION_ERROR_COPY } from '@U/migration-strava/const';
 import { startStravaMigration } from '@U/migration-strava/migration-archive';
 import { cancelActiveMigrationUpload } from '@U/migration-strava/send-tools';
+import { getMigrationSource, MIGRATION_SOURCES } from '@U/migration-strava/sources';
 import useMigrationState from './hooks';
+import type { MigrationSource } from '@U/migration-strava/sources';
 import type { MigrationCancelHandler } from '@U/migration-strava/types';
 
 export default function useMigrationController() {
@@ -64,31 +66,35 @@ export default function useMigrationController() {
     }
   }, [accessToken, dispatch, state.jobId]);
 
-  const handleChooseArchive = useCallback(async () => {
-    dispatch(resetMigration());
-    try {
-      await startStravaMigration({
-        setIsDisabled: (value) => dispatch(setIsDisabled(value)),
-        setIsUnzipping: (value) => dispatch(setIsUnzipping(value)),
-        setIsRemovingMedia: (value) => dispatch(setIsRemovingMedia(value)),
-        setIsZipping: (value) => dispatch(setIsZipping(value)),
-        setIsSendingArchive: (value) => {
-          if (value) setIsForegroundUploadSession(isFocusedRef.current);
-          dispatch(setIsSendingArchive(value));
-        },
-        setIsWaitingForServer: (value) => dispatch(setIsWaitingForServer(value)),
-        setIsDeletingCacheFolder: (value) => dispatch(setIsDeletingCacheFolder(value)),
-        setUploadProgress: (value) => dispatch(setUploadProgress(value)),
-        setIsError: (value) => dispatch(setMigrationError(value)),
-        onCancelReady: handleCancelReady,
-        onArchiveUploadAccepted: (job) => dispatch(acceptMigrationJob(job)),
-        userId,
-        accessToken,
-      });
-    } catch (error) {
-      errorToast(MIGRATION_ERROR_COPY.page, error);
-    }
-  }, [accessToken, dispatch, handleCancelReady, userId]);
+  const handleChooseArchive = useCallback(
+    async (source: MigrationSource = MIGRATION_SOURCES.strava) => {
+      dispatch(resetMigration());
+      try {
+        await startStravaMigration({
+          setIsDisabled: (value) => dispatch(setIsDisabled(value)),
+          setIsUnzipping: (value) => dispatch(setIsUnzipping(value)),
+          setIsRemovingMedia: (value) => dispatch(setIsRemovingMedia(value)),
+          setIsZipping: (value) => dispatch(setIsZipping(value)),
+          setIsSendingArchive: (value) => {
+            if (value) setIsForegroundUploadSession(isFocusedRef.current);
+            dispatch(setIsSendingArchive(value));
+          },
+          setIsWaitingForServer: (value) => dispatch(setIsWaitingForServer(value)),
+          setIsDeletingCacheFolder: (value) => dispatch(setIsDeletingCacheFolder(value)),
+          setUploadProgress: (value) => dispatch(setUploadProgress(value)),
+          setIsError: (value) => dispatch(setMigrationError(value)),
+          onCancelReady: handleCancelReady,
+          onArchiveUploadAccepted: (job) => dispatch(acceptMigrationJob(job)),
+          userId,
+          accessToken,
+          source,
+        });
+      } catch (error) {
+        errorToast(`${MIGRATION_ERROR_COPY.page} из ${getMigrationSource(source).label}`, error);
+      }
+    },
+    [accessToken, dispatch, handleCancelReady, userId],
+  );
 
   return {
     handleCancel,

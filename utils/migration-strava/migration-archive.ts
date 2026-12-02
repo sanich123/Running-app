@@ -9,6 +9,7 @@ import {
   sendArchiveToServer,
   sendArchiveToServerWeb,
 } from './send-tools';
+import { getMigrationSource, MIGRATION_SOURCES } from './sources';
 import {
   createMigrationCancellation,
   getMigrationErrorMessage,
@@ -18,6 +19,7 @@ import {
   toFileUri,
 } from './utils';
 import { unzipFiles, zipFiles } from './zip-tools';
+import type { MigrationSource } from './sources';
 import type { MigrationCancelHandler, StartStravaMigrationProps } from './types';
 
 interface SelectedArchiveAsset {
@@ -27,9 +29,10 @@ interface SelectedArchiveAsset {
 
 export async function startStravaMigration(migration: StartStravaMigrationProps): Promise<void> {
   const cancellation = createMigrationCancellation();
+  const source = migration.source ?? MIGRATION_SOURCES.strava;
 
   try {
-    const selectedArchive = await selectMigrationArchive(migration.setIsError);
+    const selectedArchive = await selectMigrationArchive(migration.setIsError, source);
     // Пользовательская отмена выбора архива — штатный сценарий, уведомление не нужно.
     if (!selectedArchive) return;
 
@@ -42,7 +45,10 @@ export async function startStravaMigration(migration: StartStravaMigrationProps)
       if (!selectedArchive.uri) {
         throwMigrationError('Выбранный файл не найден', migration.setIsError);
       }
-      const pathToArchive = await prepareNativeArchive(selectedArchive.uri, migration, cancellation.throwIfCancelled);
+      const pathToArchive =
+        source === MIGRATION_SOURCES.strava
+          ? await prepareNativeArchive(selectedArchive.uri, migration, cancellation.throwIfCancelled)
+          : selectedArchive.uri;
       await uploadNativeArchive(pathToArchive, migration, cancellation.setCancelRequest, cancellation.throwIfCancelled);
       await removeCacheFolder({
         setIsDeletingCacheFolder: migration.setIsDeletingCacheFolder,
@@ -51,13 +57,16 @@ export async function startStravaMigration(migration: StartStravaMigrationProps)
     }
   } catch (error) {
     await cleanupAfterFailure();
-    handleMigrationError(error, migration.setIsError);
+    handleMigrationError(error, migration.setIsError, source);
   } finally {
     resetMigrationUi(migration);
   }
 }
 
-async function selectMigrationArchive(setIsError: (value: string) => void): Promise<SelectedArchiveAsset | null> {
+async function selectMigrationArchive(
+  setIsError: (value: string) => void,
+  source: MigrationSource,
+): Promise<SelectedArchiveAsset | null> {
   try {
     const result = await getDocumentAsync();
     if (result.canceled) return null;
@@ -71,7 +80,7 @@ async function selectMigrationArchive(setIsError: (value: string) => void): Prom
     return asset;
   } catch (error) {
     if (isMigrationArchiveOperationError(error)) throw error;
-    throw reportMigrationError('Не удалось выбрать архив Strava', error, setIsError);
+    throw reportMigrationError(`Не удалось выбрать архив ${getMigrationSource(source).label}`, error, setIsError);
   }
 }
 
@@ -97,10 +106,15 @@ async function uploadWebArchive(
       ...getUploadState(migration, setCancelRequest),
       userId: migration.userId,
       accessToken: migration.accessToken,
+      source: migration.source,
     });
     throwIfCancelled();
   } catch (error) {
-    rethrowReportedMigrationError(error, migration.setIsError, 'Не удалось отправить архив Strava');
+    rethrowReportedMigrationError(
+      error,
+      migration.setIsError,
+      `Не удалось отправить архив ${getMigrationSource(migration.source ?? MIGRATION_SOURCES.strava).label}`,
+    );
   }
 }
 
@@ -166,10 +180,15 @@ async function uploadNativeArchive(
       ...getUploadState(migration, setCancelRequest),
       userId: migration.userId,
       accessToken: migration.accessToken,
+      source: migration.source,
     });
     throwIfCancelled();
   } catch (error) {
-    rethrowReportedMigrationError(error, migration.setIsError, 'Не удалось отправить архив Strava');
+    rethrowReportedMigrationError(
+      error,
+      migration.setIsError,
+      `Не удалось отправить архив ${getMigrationSource(migration.source ?? MIGRATION_SOURCES.strava).label}`,
+    );
   }
 }
 
@@ -184,6 +203,7 @@ function getUploadState(
     onCancelReady: setCancelRequest,
     onArchiveUploadAccepted: migration.onArchiveUploadAccepted,
     setIsError: migration.setIsError,
+    source: migration.source,
   };
 }
 
@@ -201,12 +221,13 @@ async function cleanupAfterFailure() {
   }
 }
 
-function handleMigrationError(error: unknown, setIsError: (value: string) => void) {
+function handleMigrationError(error: unknown, setIsError: (value: string) => void, source: MigrationSource) {
   if (isMigrationArchiveCancelledError(error) || isMigrationArchiveTransferError(error)) return;
   if (isMigrationArchiveOperationError(error)) return;
 
-  setIsError(`Ошибка переноса из Strava: ${getMigrationErrorMessage(error)}`);
-  errorToast('Ошибка переноса из Strava', error);
+  const sourceLabel = getMigrationSource(source).label;
+  setIsError(`Ошибка переноса из ${sourceLabel}: ${getMigrationErrorMessage(error)}`);
+  errorToast(`Ошибка переноса из ${sourceLabel}`, error);
 }
 
 function resetMigrationUi(migration: StartStravaMigrationProps) {

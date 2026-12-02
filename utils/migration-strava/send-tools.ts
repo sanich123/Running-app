@@ -2,12 +2,14 @@ import { File as ExpoFile } from 'expo-file-system';
 import { fetch as nitroFetch } from 'react-native-nitro-fetch';
 import { errorToast } from '@S/error-toast/error-toast';
 import { MIGRATION_ERROR_COPY } from './const';
+import { MIGRATION_SOURCES } from './sources';
 import {
   nativeArchiveUploadTransport,
   webArchiveUploadTransport,
   type ArchiveUploadTransport,
 } from './upload-transport';
 import { MigrationArchiveCancelledError, getMigrationErrorMessage, toFileUri } from './utils';
+import type { MigrationSource } from './sources';
 import type { MigrationCancelHandler } from './types';
 import type { ActivityMigrationJobResponse } from '@R/runich-api/activity-types';
 
@@ -36,6 +38,7 @@ interface SendArchiveOptions {
   setIsError: (arg: string) => void;
   userId: string;
   accessToken: string;
+  source?: MigrationSource;
 }
 
 interface UploadInput {
@@ -69,7 +72,12 @@ async function sendArchive({ totalBytes, transport, fileUri, file, ...options }:
     options.setIsWaitingForServer(false);
     options.setUploadProgress(0);
 
-    const createdJob = await startArchiveUpload(totalBytes, options.userId, options.accessToken);
+    const createdJob = await startArchiveUpload(
+      totalBytes,
+      options.userId,
+      options.accessToken,
+      options.source ?? MIGRATION_SOURCES.strava,
+    );
     uploadJob = createdJob;
     jobId = createdJob.jobId;
     options.onArchiveUploadAccepted(createdJob);
@@ -161,14 +169,14 @@ export async function sendArchiveToServerWeb({
   });
 }
 
-async function startArchiveUpload(totalBytes: number, userId: string, accessToken: string) {
+async function startArchiveUpload(totalBytes: number, userId: string, accessToken: string, source: MigrationSource) {
   const response = await nitroFetch(`${getBaseUrl()}/activity/migration-strava/${userId}/start`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${accessToken}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify({ uploadBytesTotal: totalBytes }),
+    body: JSON.stringify({ uploadBytesTotal: totalBytes, source }),
   });
 
   const body = await response.text();

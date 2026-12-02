@@ -1,11 +1,13 @@
 import type { ACTIVITY_MIGRATION_STATUS } from './migration-status';
 import type { ActivityVisibility } from '@const/activity-visibility';
 import type { ActivityHeartRateSample, ActivityKilometreSplit, ActivityLocation } from '@S/card/types';
+import type { MigrationSource } from '@U/migration-strava/sources';
 
 type ActivityMigrationStatus = (typeof ACTIVITY_MIGRATION_STATUS)[keyof typeof ACTIVITY_MIGRATION_STATUS];
 
 export interface ActivityMigrationJobResponse {
   jobId: string;
+  source?: MigrationSource;
   status: ActivityMigrationStatus;
   uploadBytesReceived: number;
   uploadBytesTotal: number;

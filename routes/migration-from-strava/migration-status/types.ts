@@ -1,5 +1,6 @@
 import type { MigrationCopy } from '../const';
 import type { MigrationViewState } from '../hooks';
+import type { MigrationSource } from '@U/migration-strava/sources';
 
 export interface MigrationStatusProps {
   state: MigrationViewState;
@@ -7,7 +8,8 @@ export interface MigrationStatusProps {
   isProcessing: boolean;
   isCancelAvailable: boolean;
   isForegroundUploadSession: boolean;
-  onChooseArchive: () => void;
+  source?: MigrationSource;
+  onChooseArchive: (source?: MigrationSource) => void;
   onCancel: () => void;
   onDismissError: () => void;
 }

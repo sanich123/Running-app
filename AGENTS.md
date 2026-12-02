@@ -4,6 +4,12 @@
 
 - Keep `AGENTS.md` synchronized between Runich and Clean Car: whenever instruction changes are made in either project, apply the same changes to the counterpart file in the other project during the same task, while preserving project-specific instructions.
 
+## Dependency vulnerability checks
+
+- For Yarn projects, run `yarn npm audit --all --recursive --severity high` to check high and critical vulnerabilities across all workspaces and transitive dependencies.
+- For every finding, inspect the dependency chain and existing `resolutions`; update or remove stale overrides and add a narrowly scoped compatible resolution when needed. Run `yarn install` to refresh `yarn.lock`, then rerun the audit and verify it exits successfully.
+- Do not hide reported vulnerabilities with exclusions or ignored advisories when a fixed dependency version is available.
+
 ## JSX and TSX components
 
 - Do not use explicit `any` in TypeScript or TSX production code or tests. Use a concrete type, `unknown` with narrowing, or a narrowly scoped typed adapter instead.

@@ -1,6 +1,7 @@
 import { MaterialDesignIcons as MaterialCommunityIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { Pressable, View, StyleSheet } from 'react-native';
 import { ActivityIndicator, IconButton, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { MIGRATION_SOURCES } from '@U/migration-strava/sources';
 import { getStatusText, formatBytes } from './utils';
 import type { MigrationStatusProps } from './types';
 
@@ -10,6 +11,7 @@ export default function MigrationStatus({
   isProcessing,
   isCancelAvailable,
   isForegroundUploadSession,
+  source,
   onChooseArchive,
   onCancel,
   onDismissError,
@@ -21,7 +23,7 @@ export default function MigrationStatus({
         style={[styles.uploadAction, { backgroundColor: colors.primaryContainer, borderColor: colors.outlineVariant }]}
         testID="migration-upload-action">
         <Pressable
-          onPress={onChooseArchive}
+          onPress={() => onChooseArchive(source ?? MIGRATION_SOURCES.strava)}
           testID="migration-choose"
           accessibilityRole="button"
           accessibilityLabel={copy.chooseArchive}
@@ -170,7 +172,7 @@ export default function MigrationStatus({
             testID="migration-choose"
             accessibilityRole="button"
             accessibilityLabel={copy.chooseArchive}
-            onPress={onChooseArchive}
+            onPress={() => onChooseArchive(source ?? MIGRATION_SOURCES.strava)}
             style={({ pressed }) => [
               styles.chooseAgainButton,
               { backgroundColor: colors.primary, opacity: pressed ? 0.82 : 1 },

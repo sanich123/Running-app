@@ -1,30 +1,33 @@
 import { MaterialDesignIcons as MaterialCommunityIcons } from '@react-native-vector-icons/material-design-icons/static';
-import { View, StyleSheet } from 'react-native';
+import { Linking, Pressable, View, StyleSheet } from 'react-native';
 import { Link } from 'expo-router';
 import { Card, Text, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
-import { STRAVA_EXPORT_URL } from '../const';
+import { useAppSelector } from '@R/typed-hooks';
+import { getMigrationSource, MIGRATION_SOURCES } from '@U/migration-strava/sources';
+import { MIGRATION_SOURCE_INSTRUCTIONS } from '../const';
 import { removeStepNumber } from '../utils';
 import type { MigrationCopy } from '../const';
+import type { MigrationSource } from '@U/migration-strava/sources';
 
-export default function MigrationInstructions({ copy }: { copy: MigrationCopy }) {
+export default function MigrationInstructions({
+  copy,
+  source = MIGRATION_SOURCES.strava,
+}: {
+  copy: MigrationCopy;
+  source?: MigrationSource;
+}) {
   const { colors } = useTheme();
-  const steps = [copy.archiveToEmail, copy.whereToUpload];
+  const { language } = useAppSelector(({ settings }) => settings);
+  const sourceDetails = getMigrationSource(source);
+  const sourceCopy = MIGRATION_SOURCE_INSTRUCTIONS[language][source];
+  const steps =
+    source === MIGRATION_SOURCES.strava
+      ? [copy.archiveToEmail, copy.whereToUpload]
+      : [sourceCopy.requestArchive, sourceCopy.prepareArchive];
 
   return (
     <>
-      <View style={styles.hero}>
-        <View style={[styles.heroIcon, { backgroundColor: colors.primaryContainer }]}>
-          <MaterialCommunityIcons name="database-import-outline" size={28} color={colors.primary} />
-        </View>
-        <Text variant="headlineSmall" style={styles.title}>
-          {copy.title}
-        </Text>
-        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>
-          {copy.ableToTransfer}
-        </Text>
-      </View>
-
       <Card style={[styles.card, { backgroundColor: colors.surface }]} mode="contained">
         <Card.Content>
           <Text variant="titleMedium" style={styles.sectionTitle}>
@@ -36,12 +39,17 @@ export default function MigrationInstructions({ copy }: { copy: MigrationCopy })
                 1
               </Text>
             </View>
-            <Link
-              href={STRAVA_EXPORT_URL}
+            <Pressable
+              onPress={() => {
+                void Linking.openURL(sourceDetails.instructionsUrl);
+              }}
               testID="migration-export-instructions"
-              style={[styles.stepText, { color: colors.primary }]}>
-              {removeStepNumber(copy.moreInfo)}
-            </Link>
+              accessibilityRole="link"
+              style={styles.externalLink}>
+              <Text variant="bodyMedium" style={[styles.stepText, { color: colors.primary }]}>
+                {removeStepNumber(source === MIGRATION_SOURCES.strava ? copy.moreInfo : sourceCopy.moreInfo)}
+              </Text>
+            </Pressable>
           </View>
           {steps.map((step, index) => (
             <View key={step} style={styles.step}>
@@ -58,10 +66,20 @@ export default function MigrationInstructions({ copy }: { copy: MigrationCopy })
         </Card.Content>
       </Card>
 
+      {source !== MIGRATION_SOURCES.strava && (
+        <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
+          <MaterialCommunityIcons name="flask-outline" size={22} color={colors.secondary} />
+          <Text variant="bodyMedium" style={{ color: colors.onSecondaryContainer, flex: 1 }}>
+            {copy.docsOnly}
+          </Text>
+        </View>
+      )}
+
       <View style={[styles.notice, { backgroundColor: colors.tertiaryContainer }]}>
         <MaterialCommunityIcons name="information-outline" size={22} color={colors.tertiary} />
         <Text variant="bodyMedium" style={{ color: colors.onTertiaryContainer, flex: 1 }}>
-          {copy.removeMedia} {copy.processUnZipping} {copy.wifiConnection} {copy.serverResponseTime}
+          {source === MIGRATION_SOURCES.strava ? `${copy.removeMedia} ` : ''}
+          {copy.processUnZipping} {copy.wifiConnection} {copy.serverResponseTime}
         </Text>
       </View>
 
@@ -80,24 +98,6 @@ export default function MigrationInstructions({ copy }: { copy: MigrationCopy })
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  heroIcon: {
-    alignItems: 'center',
-    borderRadius: 20,
-    height: 64,
-    justifyContent: 'center',
-    marginBottom: 12,
-    width: 64,
-  },
-  title: {
-    fontWeight: '700',
-    marginBottom: 6,
-    textAlign: 'center',
-  },
   card: {
     borderRadius: 18,
   },
@@ -121,6 +121,7 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 20,
   },
+  externalLink: { flex: 1 },
   notice: {
     alignItems: 'flex-start',
     borderRadius: 16,

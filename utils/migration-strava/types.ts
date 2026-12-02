@@ -1,3 +1,4 @@
+import type { MigrationSource } from './sources';
 import type { ActivityMigrationJobResponse } from '@R/runich-api/activity-types';
 
 export type MigrationCancelHandler = (() => void) | null;
@@ -16,4 +17,5 @@ export interface StartStravaMigrationProps {
   onArchiveUploadAccepted: (job: ActivityMigrationJobResponse) => void;
   userId: string;
   accessToken: string;
+  source?: MigrationSource;
 }
