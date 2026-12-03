@@ -105,7 +105,7 @@ export default function GroupEventLocationPickerContent({
     <KeyboardAvoidingView
       testID="group-event-location-picker-screen"
       style={[styles.page, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       keyboardVerticalOffset={0}>
       <View style={styles.page}>
         <MapView

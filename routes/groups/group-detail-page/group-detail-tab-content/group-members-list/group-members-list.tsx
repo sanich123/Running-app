@@ -58,6 +58,6 @@ export default function GroupMembersList({ group }: { group: GroupDetails }) {
 }
 
 const styles = StyleSheet.create({
-  listContent: { flexGrow: 1, gap: 10, paddingBottom: 24 },
+  listContent: { flexGrow: 1, gap: 6, paddingBottom: 24 },
   emptyText: { alignSelf: 'center', flex: 1, marginTop: 12, textAlign: 'center', textAlignVertical: 'center' },
 });

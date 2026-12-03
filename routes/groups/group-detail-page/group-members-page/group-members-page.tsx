@@ -26,6 +26,6 @@ export default function GroupMembersPage() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingHorizontal: 12, paddingVertical: 12 },
+  container: { flex: 1, paddingHorizontal: 8, paddingVertical: 8 },
   loader: { flex: 1 },
 });

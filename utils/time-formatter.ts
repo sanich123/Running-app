@@ -1,24 +1,25 @@
 import { LANGUAGES } from '../constants/enums';
 
-function getUtcDurationParts(time: number) {
-  const date = new Date(time);
-  if (!Number.isFinite(date.getTime())) return null;
+function getDurationParts(time: number) {
+  if (!Number.isFinite(time)) return null;
+
+  const totalSeconds = Math.max(0, Math.floor(time / 1000));
 
   return {
-    hours: date.getUTCHours(),
-    minutes: date.getUTCMinutes(),
-    seconds: date.getUTCSeconds(),
+    hours: Math.floor(totalSeconds / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
   };
 }
 
 export function formatDuration(time: number) {
-  const parts = getUtcDurationParts(time);
+  const parts = getDurationParts(time);
   if (!parts) return 'Invalid date';
   return [parts.hours, parts.minutes, parts.seconds].map((part) => String(part).padStart(2, '0')).join(':');
 }
 
 export function formatDurationMinsSecs(time: number) {
-  const parts = getUtcDurationParts(time);
+  const parts = getDurationParts(time);
   if (!parts) return 'Invalid date';
   return `${String(parts.minutes).padStart(2, '0')}:${String(parts.seconds).padStart(2, '0')}`;
 }

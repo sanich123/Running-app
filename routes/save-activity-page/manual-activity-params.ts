@@ -22,6 +22,16 @@ interface ManualActivitySearchParams {
   visibility?: string | string[];
   hideMap?: string | string[];
   hasMapPhoto?: string | string[];
+  importedRouteJournalId?: string | string[];
+}
+
+interface ImportedActivityRouteParams {
+  routeJournalId: string;
+  distance: string;
+  date?: string;
+  hours?: string;
+  minutes?: string;
+  seconds?: string;
 }
 
 function getFirstParam(value: string | string[] | undefined) {
@@ -69,6 +79,7 @@ function getManualActivityParams(params: ManualActivitySearchParams) {
     visibility: getActivityVisibility(params.visibility),
     hideMap: getFirstParam(params.hideMap) === 'true',
     hasMapPhoto: getFirstParam(params.hasMapPhoto) === 'true',
+    importedRouteJournalId: getFirstParam(params.importedRouteJournalId),
   };
 }
 
@@ -94,6 +105,23 @@ export function useSetManualActivityParams() {
     setManualHours: (hours: string) => setParams({ manualHours: hours }),
     setManualMinutes: (minutes: string) => setParams({ manualMinutes: minutes }),
     setManualSeconds: (seconds: string) => setParams({ manualSeconds: seconds }),
+    setImportedRouteJournalId: (routeJournalId: string) => setParams({ importedRouteJournalId: routeJournalId }),
+    setImportedActivityRoute: ({
+      routeJournalId,
+      distance,
+      date,
+      hours,
+      minutes,
+      seconds,
+    }: ImportedActivityRouteParams) =>
+      setParams({
+        importedRouteJournalId: routeJournalId,
+        manualDistance: distance,
+        ...(date ? { manualDate: date } : {}),
+        ...(hours === undefined ? {} : { manualHours: hours }),
+        ...(minutes === undefined ? {} : { manualMinutes: minutes }),
+        ...(seconds === undefined ? {} : { manualSeconds: seconds }),
+      }),
     setTitle: (title: string) => setParams({ title: limitText(title, ACTIVITY_INPUT_LIMITS.title) }),
     setDescription: (description: string) =>
       setParams({ description: limitText(description, ACTIVITY_INPUT_LIMITS.description) }),

@@ -93,7 +93,7 @@ export function createActivitySaveActions({
   params,
 }: SaveActivityActionsDependencies) {
   const { back, dismissTo, replace } = router;
-  const { manualDate, title, description, sport, emotion, visibility, hideMap } = params;
+  const { importedRouteJournalId, manualDate, title, description, sport, emotion, visibility, hideMap } = params;
 
   const resetAfterSave = () => {
     dispatch(setNavigationTrackId(null));
@@ -196,28 +196,34 @@ export function createActivitySaveActions({
     }
   };
 
-  const saveManualActivity = (ownerId: string, distance: number, duration: number) =>
-    submitNewActivity(
-      {
-        id: ownerId,
-        body: {
-          title,
-          description,
-          sport,
-          emotion,
-          visibility,
-          hideMap,
-          media: createActivityMedia(media),
-          timeZone: getDeviceTimeZone(),
-          date: new Date(manualDate).toISOString(),
-          distance: distance * 1000,
-          duration: Math.round(duration),
-          speed: getSpeedInMinsInKm(distance, duration).paceAsNumber,
+  const saveManualActivity = (ownerId: string, distance: number, duration: number) => {
+    const routeJournalId = importedRouteJournalId || null;
+    const manualActivityMetrics = {
+      timeZone: getDeviceTimeZone(),
+      date: new Date(manualDate).toISOString(),
+      distance: distance * 1000,
+      duration: Math.round(duration),
+      speed: getSpeedInMinsInKm(distance * 1000, duration).paceAsNumber,
+    };
+    const details = {
+      title,
+      description,
+      sport,
+      emotion,
+      visibility,
+      hideMap,
+      media: createActivityMedia(media),
+    };
+    const body = routeJournalId
+      ? createTrackedActivityBody({ ...finishedActivity, ...manualActivityMetrics, routeJournalId }, details)
+      : {
+          ...manualActivityMetrics,
           locations: [],
-        },
-      },
-      null,
-    );
+          ...details,
+        };
+
+    return submitNewActivity({ id: ownerId, body }, routeJournalId);
+  };
 
   const saveTrackedActivity = (ownerId: string) => {
     const body = createTrackedActivityBody(finishedActivity, {

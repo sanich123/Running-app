@@ -7,7 +7,7 @@ import { useAppSelector } from '@R/typed-hooks';
 import FeedHeaderTitle from '@S/feed-header-title/feed-header-title';
 import { IOS_HEADER_ITEM_SPACING, IOS_HEADER_ITEM_WIDTH_PROPS } from '@S/header-toolbar-const';
 import useCreateActivityAction from '@S/users-settings-icons/create-activity-btn/use-create-activity-action';
-import { NOTIFICATIONS_OVERFLOW_LABEL } from '@S/users-settings-icons/notifications-btn/const';
+import NotificationsToolbarItem from '@S/users-settings-icons/notifications-btn/notifications-toolbar-item';
 import useNotificationsButton from '@S/users-settings-icons/notifications-btn/use-notifications-button';
 import UsersSettingsIcons from '@S/users-settings-icons/users-settings-icons';
 
@@ -64,17 +64,13 @@ export default function HomeStack() {
               onPress={() => push(`/${ROUTES.settings}`)}
             />
             <Stack.Toolbar.Spacer width={IOS_HEADER_ITEM_SPACING} />
-            <Stack.Toolbar.Button
-              {...IOS_HEADER_ITEM_WIDTH_PROPS}
-              icon="bell"
-              accessibilityLabel={labels.notifications}
-              onPress={openNotifications}>
-              {unreadCount > 0 ? (
-                <Stack.Toolbar.Badge>
-                  {unreadCount > 99 ? NOTIFICATIONS_OVERFLOW_LABEL : `${unreadCount}`}
-                </Stack.Toolbar.Badge>
-              ) : null}
-            </Stack.Toolbar.Button>
+            <Stack.Toolbar.View>
+              <NotificationsToolbarItem
+                accessibilityLabel={labels.notifications}
+                unreadCount={unreadCount}
+                onPress={openNotifications}
+              />
+            </Stack.Toolbar.View>
           </Stack.Toolbar>
         ) : null}
       </Stack.Screen>

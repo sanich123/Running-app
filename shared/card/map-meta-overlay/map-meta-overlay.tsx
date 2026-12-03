@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   item: { alignItems: 'center', flexDirection: 'row', gap: 3, minWidth: 0 },
-  locationItem: { flexShrink: 1, maxWidth: '55%' },
+  locationItem: { alignItems: 'center', flexShrink: 1, maxWidth: '55%' },
   emotionItem: { alignItems: 'center', justifyContent: 'center' },
   icon: { color: '#FFFFFF' },
   locationText: { flexShrink: 1 },

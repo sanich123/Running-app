@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Avatar, Button, Icon, Surface, Text, useTheme } from 'react-native-paper';
+import { Avatar, Button, Icon, Text, useTheme } from 'react-native-paper';
 import type { GroupMemberRowProps } from './types';
 
 export default function GroupMemberRow({
@@ -20,7 +20,7 @@ export default function GroupMemberRow({
   const name = [firstName, surname].filter(Boolean).join(' ');
 
   return (
-    <Surface style={[styles.member, { backgroundColor: colors.surface }]}>
+    <View style={[styles.member, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}>
       {rank !== undefined ? (
         <Text variant="titleMedium" style={[styles.rank, { color: colors.primary }]}>
           {rank}
@@ -75,13 +75,21 @@ export default function GroupMemberRow({
           )}
         </View>
       ) : null}
-    </Surface>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  member: { alignItems: 'center', borderRadius: 18, flexDirection: 'row', gap: 12, padding: 12 },
-  profile: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 12 },
+  member: {
+    alignItems: 'center',
+    borderColor: 'transparent',
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: 6,
+    padding: 6,
+  },
+  profile: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 6 },
   rank: { minWidth: 24, textAlign: 'center' },
   avatar: { alignItems: 'center', borderRadius: 22, height: 44, justifyContent: 'center', width: 44 },
   memberInfo: { flex: 1, gap: 2 },

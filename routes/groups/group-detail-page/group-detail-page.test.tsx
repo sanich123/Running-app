@@ -97,8 +97,8 @@ describe('GroupDetailPage', () => {
     await fireEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].join));
 
     await waitFor(() => expect(joinRequestIds).toContain(GROUP_FIXTURE.id));
-    expect(await screen.findByText(GROUPS_COPY[LANGUAGES.english].leave)).toBeOnTheScreen();
-    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen());
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
   });
 
   it('renders the group detail page on Android', async () => {
@@ -216,7 +216,9 @@ describe('GroupDetailPage', () => {
 
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
-    await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
+    const user = userEvent.setup();
+    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].groupActions));
+    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
 
     await waitFor(() => expect(leaveRequestIds).toContain(GROUP_FIXTURE.id));
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
@@ -337,6 +339,7 @@ describe('GroupDetailPage', () => {
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
     const user = userEvent.setup();
+    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].groupActions));
     await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
 
     await waitFor(() =>

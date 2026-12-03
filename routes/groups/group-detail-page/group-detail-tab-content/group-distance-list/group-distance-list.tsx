@@ -94,7 +94,7 @@ export default function GroupDistanceList({
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 10 },
+  section: { gap: 6 },
   monthControls: { alignItems: 'center', flexDirection: 'row', justifyContent: 'center' },
   monthLabel: { minWidth: 140, textAlign: 'center', textTransform: 'capitalize' },
   emptyText: { alignSelf: 'center', flex: 1, marginTop: 12, textAlign: 'center', textAlignVertical: 'center' },

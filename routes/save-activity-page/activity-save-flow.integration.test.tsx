@@ -266,7 +266,7 @@ describe('activity save flows', () => {
         timeZone: getDeviceTimeZone(),
         distance: 12_500,
         duration,
-        speed: getSpeedInMinsInKm(12.5, duration).paceAsNumber,
+        speed: getSpeedInMinsInKm(12_500, duration).paceAsNumber,
         locations: [],
       });
       expect(mockDismissTo).toHaveBeenCalledWith('/');

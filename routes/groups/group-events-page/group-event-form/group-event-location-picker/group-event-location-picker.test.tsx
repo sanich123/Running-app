@@ -61,7 +61,7 @@ describe('GroupEventLocationPicker', () => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: originalPlatformOS });
   });
 
-  it('lets Android resize the map for the keyboard without a second height adjustment', async () => {
+  it('keeps the Android location input above the keyboard', async () => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
     await renderWithProviders(
       <GroupEventLocationPicker
@@ -73,7 +73,7 @@ describe('GroupEventLocationPicker', () => {
       />,
     );
 
-    expect(screen.getByTestId('group-event-location-picker-screen').props.behavior).toBeUndefined();
+    expect(screen.getByTestId('group-event-location-picker-screen')).toHaveProp('behavior', 'height');
   });
 
   it('requests Android location permission before resolving a selected map point', async () => {

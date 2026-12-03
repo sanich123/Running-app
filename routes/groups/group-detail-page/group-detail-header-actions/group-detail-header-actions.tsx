@@ -8,7 +8,8 @@ import useGroupDetailHeaderActions from './use-group-detail-header-actions';
 import type { GroupDetailHeaderActionsProps } from './types';
 
 export default function GroupDetailHeaderActions({ group, isActiveMember }: GroupDetailHeaderActionsProps) {
-  const { copy, deleteCurrentGroup, isDeletingGroup, router, shareGroup } = useGroupDetailHeaderActions(group);
+  const { copy, deleteCurrentGroup, isDeletingGroup, isLeavingGroup, leaveCurrentGroup, router, shareGroup } =
+    useGroupDetailHeaderActions(group);
   const {
     manageRequests,
     createContent,
@@ -19,6 +20,7 @@ export default function GroupDetailHeaderActions({ group, isActiveMember }: Grou
     editGroup,
     deleteGroup,
     reportGroup,
+    leave,
     deleteGroupTitle,
     deleteGroupMessage,
     deleteGroupCancel,
@@ -130,14 +132,27 @@ export default function GroupDetailHeaderActions({ group, isActiveMember }: Grou
               />
             </>
           ) : (
-            <Menu.Item
-              leadingIcon="flag-outline"
-              onPress={() => {
-                setIsMenuVisible(false);
-                setIsReportDialogVisible(true);
-              }}
-              title={reportGroup}
-            />
+            <>
+              <Menu.Item
+                leadingIcon="flag-outline"
+                onPress={() => {
+                  setIsMenuVisible(false);
+                  setIsReportDialogVisible(true);
+                }}
+                title={reportGroup}
+              />
+              {isActiveMember ? (
+                <Menu.Item
+                  leadingIcon="logout"
+                  disabled={isLeavingGroup}
+                  onPress={() => {
+                    setIsMenuVisible(false);
+                    void leaveCurrentGroup();
+                  }}
+                  title={leave}
+                />
+              ) : null}
+            </>
           )}
         </Menu>
       </View>

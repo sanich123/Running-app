@@ -96,6 +96,7 @@
     "expo-updates": "~58.0.23",
     "expo-video": "~58.0.14",
     "expo-vpn-checker": "^0.1.4",
+    "fit-file-parser": "^6.2.10",
     "mapbox-gl": "^3.36.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

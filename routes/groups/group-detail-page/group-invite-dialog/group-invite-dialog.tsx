@@ -4,7 +4,6 @@ import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetScrollView,
-  BottomSheetView,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -109,9 +108,7 @@ export default function GroupInviteDialog({ groupId, groupName, visible, onDismi
       handleStyle={[styles.handle, { backgroundColor: colors.surface }]}
       backgroundStyle={{ backgroundColor: colors.surface }}
       handleIndicatorStyle={{ backgroundColor: colors.outline }}>
-      <BottomSheetView
-        testID="group-invite-dialog"
-        style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: Math.max(bottomInset, 12) }]}>
+      <View testID="group-invite-dialog" style={[styles.sheet, { backgroundColor: colors.surface }]}>
         <Text variant="headlineSmall" style={styles.title}>
           {copy.inviteDialogTitle.replace('{group}', groupName)}
         </Text>
@@ -125,72 +122,77 @@ export default function GroupInviteDialog({ groupId, groupName, visible, onDismi
             {isInviting ? copy.inviteSending : copy.inviteSend}
           </Button>
         </View>
-        <View style={styles.body}>
-          {isError ? (
-            <View style={styles.state}>
-              <Text>{copy.inviteLoadError}</Text>
-              <Button
-                onPress={() => {
-                  void refetchFollowers();
-                  void refetchMembers();
-                }}>
-                {copy.inviteRetry}
-              </Button>
-            </View>
-          ) : isLoading ? (
-            <ActivityIndicator />
-          ) : availableFollowers.length === 0 ? (
-            <Text>{copy.inviteNoFollowers}</Text>
-          ) : (
-            <BottomSheetScrollView style={styles.followers} contentContainerStyle={styles.followerList}>
-              {availableFollowers.map(({ userId: followerId, user }) => {
-                const profile = user.profile;
-                const name =
-                  [profile?.name, profile?.surname].filter(Boolean).join(' ').trim() || copy.inviteUserFallback;
-                const isSelected = selectedUserIds.includes(followerId);
-                return (
-                  <Pressable
-                    key={followerId}
-                    accessibilityRole="checkbox"
-                    accessibilityLabel={name}
-                    accessibilityState={{ checked: isSelected }}
-                    disabled={!isSelected && selectedUserIds.length >= GROUP_INVITATION_LIMIT}
-                    testID={`group-invite-follower-${followerId}`}
-                    onPress={() =>
-                      setSelectedUserIds((current) =>
-                        isSelected
-                          ? current.filter((selectedId) => selectedId !== followerId)
-                          : [...current, followerId],
-                      )
-                    }
-                    style={styles.follower}>
-                    <UserAvatar
-                      testID={`group-invite-avatar-${followerId}`}
-                      size={42}
-                      profilePhoto={profile?.profilePhoto}
-                      placeholder={profile?.profilePhotoBlurhash}
-                      name={profile?.name}
-                      surname={profile?.surname}
-                      cachePolicy="memory-disk"
-                      recyclingKey={followerId}
-                      transition={0}
-                    />
-                    <Text variant="bodyLarge" numberOfLines={1} style={styles.followerName}>
-                      {name}
-                    </Text>
-                    <Checkbox status={isSelected ? 'checked' : 'unchecked'} color={colors.primary} />
-                  </Pressable>
-                );
-              })}
-            </BottomSheetScrollView>
-          )}
+      </View>
+      {isError ? (
+        <View style={[styles.stateContainer, { backgroundColor: colors.surface }]}>
+          <Text>{copy.inviteLoadError}</Text>
+          <Button
+            onPress={() => {
+              void refetchFollowers();
+              void refetchMembers();
+            }}>
+            {copy.inviteRetry}
+          </Button>
+        </View>
+      ) : isLoading ? (
+        <View style={[styles.stateContainer, { backgroundColor: colors.surface }]}>
+          <ActivityIndicator />
+        </View>
+      ) : availableFollowers.length === 0 ? (
+        <View style={[styles.stateContainer, { backgroundColor: colors.surface }]}>
+          <Text>{copy.inviteNoFollowers}</Text>
+        </View>
+      ) : (
+        <BottomSheetScrollView
+          testID="group-invite-followers-list"
+          style={[styles.followers, { backgroundColor: colors.surface }]}
+          contentContainerStyle={[
+            styles.followerList,
+            { paddingBottom: Math.max(bottomInset, 12), paddingHorizontal: 20 },
+          ]}>
+          {availableFollowers.map(({ userId: followerId, user }) => {
+            const profile = user.profile;
+            const name = [profile?.name, profile?.surname].filter(Boolean).join(' ').trim() || copy.inviteUserFallback;
+            const isSelected = selectedUserIds.includes(followerId);
+            return (
+              <Pressable
+                key={followerId}
+                accessibilityRole="checkbox"
+                accessibilityLabel={name}
+                accessibilityState={{ checked: isSelected }}
+                disabled={!isSelected && selectedUserIds.length >= GROUP_INVITATION_LIMIT}
+                testID={`group-invite-follower-${followerId}`}
+                onPress={() =>
+                  setSelectedUserIds((current) =>
+                    isSelected ? current.filter((selectedId) => selectedId !== followerId) : [...current, followerId],
+                  )
+                }
+                style={styles.follower}>
+                <UserAvatar
+                  testID={`group-invite-avatar-${followerId}`}
+                  size={42}
+                  profilePhoto={profile?.profilePhoto}
+                  placeholder={profile?.profilePhotoBlurhash}
+                  name={profile?.name}
+                  surname={profile?.surname}
+                  cachePolicy="memory-disk"
+                  recyclingKey={followerId}
+                  transition={0}
+                />
+                <Text variant="bodyLarge" numberOfLines={1} style={styles.followerName}>
+                  {name}
+                </Text>
+                <Checkbox status={isSelected ? 'checked' : 'unchecked'} color={colors.primary} />
+              </Pressable>
+            );
+          })}
           {selectedUserIds.length >= GROUP_INVITATION_LIMIT ? (
             <Text testID="group-invite-selection-limit" variant="bodySmall" style={styles.limitMessage}>
               {copy.inviteSelectionLimit}
             </Text>
           ) : null}
-        </View>
-      </BottomSheetView>
+        </BottomSheetScrollView>
+      )}
     </BottomSheetModal>
   );
 }
@@ -198,12 +200,18 @@ export default function GroupInviteDialog({ groupId, groupName, visible, onDismi
 const styles = StyleSheet.create({
   modal: { marginLeft: 'auto', marginRight: 'auto', maxWidth: 600, width: '100%' },
   handle: { borderTopLeftRadius: 20, borderTopRightRadius: 20 },
-  sheet: { flex: 1, paddingHorizontal: 20, paddingTop: 10 },
+  sheet: { paddingHorizontal: 20, paddingTop: 10 },
   title: { fontWeight: '700', paddingBottom: 12, paddingTop: 4 },
   sendAction: { alignItems: 'flex-end', paddingBottom: 12 },
-  body: { flex: 1, minHeight: 0 },
-  state: { alignItems: 'center', flex: 1, gap: 8, justifyContent: 'center' },
-  followers: { flex: 1 },
+  stateContainer: {
+    alignItems: 'center',
+    flex: 1,
+    gap: 8,
+    justifyContent: 'center',
+    minHeight: 0,
+    paddingHorizontal: 20,
+  },
+  followers: { flex: 1, minHeight: 0 },
   followerList: { paddingBottom: 12 },
   follower: { alignItems: 'center', flexDirection: 'row', gap: 12, minHeight: 60, paddingHorizontal: 2 },
   followerName: { flex: 1 },

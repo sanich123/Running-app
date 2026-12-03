@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useTheme } from 'react-native-paper';
 import { LANGUAGES } from '@const/enums';
 import { useGetFollowersByUserIdQuery, useGetYouFollowUsersByUserIdQuery } from '@R/services/followers/followers';
-import { useGetGroupMembersQuery, useJoinGroupMutation, useLeaveGroupMutation } from '@R/services/groups/groups';
+import { useGetGroupMembersQuery, useJoinGroupMutation } from '@R/services/groups/groups';
 import { useAppSelector } from '@R/typed-hooks';
 import { errorToast } from '@S/error-toast/error-toast';
 import { successToast } from '@S/success-toast/success-toast';
@@ -20,10 +20,9 @@ export default function useGroupInfoCard(group: GroupDetails, isRefreshing: bool
   const { requestSent, saveError } = GROUPS_COPY[language];
   const categoryLabels = GROUP_CATEGORY_LABELS[language === LANGUAGES.english ? 'en' : 'ru'];
   const sportLabels = getGroupSportLabels(language);
-  const [joinGroup, { data: joinResult, isLoading: isJoining, reset: resetJoinResult }] = useJoinGroupMutation({
+  const [joinGroup, { data: joinResult, isLoading: isJoining }] = useJoinGroupMutation({
     fixedCacheKey: `group-join-${id}`,
   });
-  const [leaveGroup, { isLoading: isLeaving }] = useLeaveGroupMutation();
   const isOwner = groupIsOwner || Boolean(userId && createdByUserId === userId);
   const membership =
     isRefreshing && currentMembership === null && joinResult?.id === id
@@ -62,15 +61,6 @@ export default function useGroupInfoCard(group: GroupDetails, isRefreshing: bool
       errorToast(saveError, error);
     }
   };
-  const onLeave = async () => {
-    try {
-      await leaveGroup(id).unwrap();
-      resetJoinResult();
-      router.back();
-    } catch (error) {
-      errorToast(saveError, error);
-    }
-  };
   const openMembers = () => router.push(`/groups/${id}/members` as never);
 
   return {
@@ -81,13 +71,11 @@ export default function useGroupInfoCard(group: GroupDetails, isRefreshing: bool
     members: activeMembers,
     isActiveMember,
     isJoining,
-    isLeaving,
     isOwner,
     isPending,
     language,
     memberCountLabel: getGroupMemberCountLabel(language, group.memberCount),
     onJoin,
-    onLeave,
     openMembers,
     sportLabels,
     sports,

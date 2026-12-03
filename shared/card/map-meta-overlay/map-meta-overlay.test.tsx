@@ -31,6 +31,7 @@ describe('map metadata overlay', () => {
     );
 
     expect(screen.getByText('Central park')).toBeOnTheScreen();
+    expect(screen.queryByText('© OpenStreetMap contributors')).toBeNull();
     expect(screen.getByText('19°C')).toBeOnTheScreen();
     expect(screen.getByText('4 м/с')).toBeOnTheScreen();
     expect(screen.getByTestId('map-emotion-icon')).toBeOnTheScreen();

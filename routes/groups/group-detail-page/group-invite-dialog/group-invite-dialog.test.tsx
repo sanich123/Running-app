@@ -112,6 +112,9 @@ describe('GroupInviteDialog', () => {
       <GroupInviteDialog groupId="group-1" groupName="Morning runners" visible onDismiss={onDismiss} />,
     );
 
+    expect(screen.getByText(copy.inviteDialogTitle.replace('{group}', 'Morning runners'))).toBeOnTheScreen();
+    expect(screen.getByTestId('group-invite-send')).toBeOnTheScreen();
+    expect(await screen.findByTestId('group-invite-followers-list')).toBeOnTheScreen();
     expect(await screen.findByText('Alice Runner')).toBeOnTheScreen();
     expect(screen.getByTestId('group-invite-avatar-follower-1').props.source).toEqual({ uri: TEST_URLS.avatar });
     expect(screen.queryByText('Already Member')).toBeNull();

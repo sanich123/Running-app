@@ -25,6 +25,8 @@ export default function GroupDetailPage() {
     copy: actionCopy,
     deleteCurrentGroup,
     isDeletingGroup,
+    isLeavingGroup,
+    leaveCurrentGroup,
     router,
     shareGroup,
   } = useGroupDetailHeaderActions(group);
@@ -147,6 +149,18 @@ export default function GroupDetailPage() {
                           onPress={() => setIsReportDialogVisible(true)}>
                           {actionCopy.reportGroup}
                         </Stack.Toolbar.MenuAction>,
+                        ...(isActiveMember
+                          ? [
+                              <Stack.Toolbar.MenuAction
+                                key="leave"
+                                icon="rectangle.portrait.and.arrow.right"
+                                destructive
+                                disabled={isLeavingGroup}
+                                onPress={() => void leaveCurrentGroup()}>
+                                {actionCopy.leave}
+                              </Stack.Toolbar.MenuAction>,
+                            ]
+                          : []),
                       ]}
                 </Stack.Toolbar.Menu>
               </Stack.Toolbar>
@@ -213,6 +227,6 @@ const styles = StyleSheet.create({
   loader: { flex: 1 },
   errorState: { flex: 1, justifyContent: 'center' },
   page: { flex: 1 },
-  pageContent: { gap: 12, paddingBottom: 24, paddingHorizontal: 12, paddingTop: 12 },
+  pageContent: { gap: 8, paddingBottom: 24, paddingHorizontal: 8, paddingTop: 8 },
   webPage: { alignSelf: 'center', maxWidth: MAX_MOBILE_WIDTH, width: '100%' },
 });

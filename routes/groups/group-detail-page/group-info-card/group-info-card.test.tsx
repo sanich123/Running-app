@@ -84,7 +84,7 @@ describe('GroupInfoCard', () => {
     expect(screen.queryByTestId('group-detail-photo-moderation-status')).toBeNull();
   });
 
-  it('shows leave only for an active non-owner membership', async () => {
+  it('keeps leaving a group out of the information card', async () => {
     await renderWithProviders(
       <GroupInfoCard
         group={{
@@ -99,9 +99,8 @@ describe('GroupInfoCard', () => {
       />,
     );
 
-    await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
-    await waitFor(() => expect(groupRequests).toEqual(['DELETE /groups/group-1/membership']));
-    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
+    expect(groupRequests).toEqual([]);
   });
 
   it('lets an active group member open the invitation flow', async () => {
@@ -137,7 +136,7 @@ describe('GroupInfoCard', () => {
 
     await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].join));
     await waitFor(() => expect(groupRequests).toEqual(['POST /groups/group-1/join']));
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave)).toBeOnTheScreen();
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
     expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
   });
 

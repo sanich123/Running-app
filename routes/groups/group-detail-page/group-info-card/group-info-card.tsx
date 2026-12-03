@@ -29,17 +29,15 @@ export default function GroupInfoCard({ group, isRefreshing = false, onInvite }:
     members,
     isActiveMember,
     isJoining,
-    isLeaving,
     memberCountLabel,
     isOwner,
     isPending,
     language,
     onJoin,
-    onLeave,
     openMembers,
     sportLabels,
   } = useGroupInfoCard(group, isRefreshing);
-  const { open, closed, pending, join, request, leave, invite, viewAllMembers } = copy;
+  const { open, closed, pending, join, request, invite, viewAllMembers } = copy;
   const activities = groupSports.map((sport) => sportLabels[sport]).join(' · ');
   const friendsCountLabel = getGroupFriendCountLabel(language, friends.length);
   const metadata = [
@@ -131,11 +129,6 @@ export default function GroupInfoCard({ group, isRefreshing = false, onInvite }:
           disabled={isJoining || isPending}
           style={styles.actionButton}>
           {isPending ? pending : privacy === 'open' ? join : request}
-        </Button>
-      ) : null}
-      {isActiveMember && !isOwner ? (
-        <Button mode="outlined" onPress={onLeave} loading={isLeaving} disabled={isLeaving} style={styles.actionButton}>
-          {leave}
         </Button>
       ) : null}
       {onInvite && isActiveMember ? (
