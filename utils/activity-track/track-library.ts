@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { getDistance } from '@U/location/location-geometry';
 import { appStorage } from '@U/storage/storage';
 import { encodeActivityLocationsAsFit } from './fit-encoder';
+import type { NavigationGuidanceCache } from './navigation-guidance-types';
 import type { ActivityLocation } from '@S/card/types';
 
 const TRACKS_DIRECTORY_NAME = 'runich-tracks';
@@ -35,7 +36,7 @@ function getTracksDirectory() {
   return new Directory(Paths.document, TRACKS_DIRECTORY_NAME);
 }
 
-function getTrackFile(trackId: string, extension: 'json' | TrackFileFormat) {
+function getTrackFile(trackId: string, extension: 'json' | 'navigation.json' | TrackFileFormat) {
   return new File(getTracksDirectory(), `${trackId}.${extension}`);
 }
 
@@ -209,6 +210,29 @@ export async function listSavedActivityTracks() {
   return tracks.filter(({ id }) => getTrackFile(id, 'json').exists);
 }
 
+export async function getSavedActivityTrackMetadata(trackId: string) {
+  const tracks = readIndex(await appStorage.getItem(TRACKS_INDEX_KEY));
+  return tracks.find(({ id }) => id === trackId) ?? null;
+}
+
+export async function readSavedActivityNavigationGuidance(trackId: string): Promise<unknown | null> {
+  const file = getTrackFile(trackId, 'navigation.json');
+  if (!file.exists) return null;
+  try {
+    return JSON.parse(await file.text()) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveActivityNavigationGuidance(trackId: string, guidance: NavigationGuidanceCache) {
+  const directory = getTracksDirectory();
+  directory.create({ idempotent: true, intermediates: true });
+  const file = getTrackFile(trackId, 'navigation.json');
+  file.create({ overwrite: true });
+  await file.write(JSON.stringify(guidance));
+}
+
 export function getSavedActivityTracksStorageBytes() {
   return getTracksDirectory().size ?? 0;
 }
@@ -260,7 +284,7 @@ export async function renameSavedActivityTrack(trackId: string, title: string) {
 }
 
 export async function deleteSavedActivityTrack(trackId: string) {
-  for (const extension of ['json', 'gpx', 'fit'] as const) {
+  for (const extension of ['json', 'gpx', 'fit', 'navigation.json'] as const) {
     const file = getTrackFile(trackId, extension);
     if (file.exists) file.delete();
   }

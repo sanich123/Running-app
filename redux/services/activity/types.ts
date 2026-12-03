@@ -108,6 +108,24 @@ export interface ActivityRouteNormalizationRequest {
   activityId: string;
 }
 
+export interface ActivityNavigationInstructionsRequest {
+  shape: { lat: number; lon: number }[];
+  costing: 'pedestrian' | 'bicycle';
+  language: 'ru-RU' | 'en-US';
+}
+
+export interface ActivityNavigationInstructionsResponse {
+  legs: {
+    shape: string;
+    maneuvers: {
+      type: number;
+      beginShapeIndex: number;
+      instruction: string;
+      voiceInstruction: string;
+    }[];
+  }[];
+}
+
 export interface UploadRawActivityLocationsRequest {
   activityId: string;
   locations: LocationObject[];
