@@ -105,7 +105,9 @@ describe('RTK Query cache invalidation contracts', () => {
     expect(updateCommentInvalidatesTags(undefined, undefined, { activityId })).toEqual([
       { type: 'comments', id: activityId },
     ]);
-    expect(endpointDefinitions.deleteActivityById.invalidatesTags).toEqual(['activities', 'statistics']);
+    expect(endpointDefinitions.deleteActivityById.invalidatesTags).toEqual(['activities', 'statistics', 'equipment']);
+    expect(endpointDefinitions.addActivityByUserId.invalidatesTags).toEqual(['activities', 'statistics', 'equipment']);
+    expect(endpointDefinitions.updateActivityInfo.invalidatesTags).toEqual(['activities', 'statistics', 'equipment']);
 
     for (const endpointName of [
       'getAnnualStatisticsByUserId',

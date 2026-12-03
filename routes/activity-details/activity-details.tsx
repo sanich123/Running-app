@@ -16,6 +16,7 @@ import ActivityActionsMenu from './activity-actions-menu/activity-actions-menu';
 import { ACTIVITY_ACTIONS_MENU } from './activity-actions-menu/const';
 import useDeleteActivityAction from './activity-actions-menu/delete-activity-button/use-delete-activity-action';
 import useEditActivityAction from './activity-actions-menu/edit-activity-button/use-edit-activity-action';
+import ActivityEquipmentCard from './activity-equipment-card/activity-equipment-card';
 import { LazyUsersSettingsIcons } from './const';
 import KilometreSplitTable from './kilometre-split-table/kilometre-split-table';
 import Metrics from './metrics/metrics';
@@ -150,6 +151,7 @@ export default function ActivityDetails() {
                   likesLength: activity._count.likes,
                 }}
               />
+              {isActivityOwner && activity.equipment ? <ActivityEquipmentCard equipment={activity.equipment} /> : null}
               {Boolean(activity.kilometresSplit?.length) && (
                 <View
                   testID="activity-kilometre-splits-card"

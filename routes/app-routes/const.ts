@@ -33,6 +33,11 @@ export const LazyCreateGroupContentPage = lazy(
   () => import('@Routes/groups/create-group-content-page/create-group-content-page'),
 );
 export const LazyEditGroupPage = lazy(() => import('@Routes/groups/edit-group-page/edit-group-page'));
+export const LazyEquipmentPage = lazy(() => import('@Routes/equipment/equipment-page/equipment-page'));
+export const LazyEquipmentFormPage = lazy(() => import('@Routes/equipment/equipment-form-page/equipment-form-page'));
+export const LazyEquipmentDetailPage = lazy(
+  () => import('@Routes/equipment/equipment-detail-page/equipment-detail-page'),
+);
 export const LazyGroupRequestsPage = lazy(() => import('@Routes/groups/group-requests-page/group-requests-page'));
 export const LazyGroupsPage = lazy(() => import('@Routes/groups/groups-page/groups-page'));
 export const LazyGroupsSearchPage = lazy(() => import('@Routes/groups/groups-search-page/groups-search-page'));

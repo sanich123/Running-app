@@ -18,6 +18,7 @@ import { MANUAL_ACTIVITY_ROUTE_IMPORT } from '../const';
 import DateTimePicker from '../date-picker/date-time-picker/date-time-picker';
 import DeclineBtn from '../decline-btn/decline-btn';
 import EmotionBtns from '../emotion-btns/emotion-btns';
+import EquipmentSelector from '../equipment-selector/equipment-selector';
 import { pickManualActivityRoute, UNSUPPORTED_ACTIVITY_ROUTE_FORMAT } from '../import-route';
 import InputsDistanceTime from '../inputs-distance-time/inputs-distance-time';
 import { useManualActivityParams, useSetManualActivityParams } from '../manual-activity-params';
@@ -71,6 +72,7 @@ export default function SaveResult() {
           <View style={{ paddingBottom: insets.bottom + 24 }}>
             <TextInputs />
             <SportsBtns />
+            <EquipmentSelector />
             <Checkbox />
             <EmotionBtns />
             {hasTrackedLocations || hasImportedLocations || hasEditedLocations || hasEditedMapPhoto ? (

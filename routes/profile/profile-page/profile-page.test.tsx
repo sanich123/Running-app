@@ -189,6 +189,7 @@ describe('ProfilePage', () => {
 
     expect(screen.getByTestId('profile-maps-button')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-routes-button')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-equipment-button')).toBeOnTheScreen();
   });
 
   it('hides maps and routes on web', async () => {
@@ -198,6 +199,17 @@ describe('ProfilePage', () => {
 
     expect(screen.queryByTestId('profile-maps-button')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('profile-routes-button')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-equipment-button')).not.toBeOnTheScreen();
+  });
+
+  it('opens the equipment list from the owner profile', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
+    await renderWithProviders(<ProfilePage />);
+    await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`);
+
+    await userEvent.press(screen.getByTestId('profile-equipment-button'));
+
+    expect(mockPush).toHaveBeenCalledWith('/equipment');
   });
 
   it('opens the profile photo in a modal', async () => {

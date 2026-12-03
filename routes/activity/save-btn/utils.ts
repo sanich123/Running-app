@@ -93,7 +93,9 @@ export function createActivitySaveActions({
   params,
 }: SaveActivityActionsDependencies) {
   const { back, dismissTo, replace } = router;
-  const { importedRouteJournalId, manualDate, title, description, sport, emotion, visibility, hideMap } = params;
+  const { importedRouteJournalId, manualDate, title, description, sport, emotion, visibility, hideMap, equipmentId } =
+    params;
+  const savedEquipmentId = equipmentId && equipmentId !== 'none' ? equipmentId : null;
 
   const resetAfterSave = () => {
     dispatch(setNavigationTrackId(null));
@@ -175,6 +177,7 @@ export function createActivitySaveActions({
         title,
         description,
         sport,
+        equipmentId: savedEquipmentId,
         emotion,
         visibility,
         hideMap,
@@ -212,6 +215,7 @@ export function createActivitySaveActions({
       emotion,
       visibility,
       hideMap,
+      equipmentId: savedEquipmentId,
       media: createActivityMedia(media),
     };
     const body = routeJournalId
@@ -233,6 +237,7 @@ export function createActivitySaveActions({
       emotion,
       visibility,
       hideMap,
+      equipmentId: savedEquipmentId,
       media: createActivityMedia(media),
     });
     return submitNewActivity({ id: ownerId, body }, finishedActivity.routeJournalId);

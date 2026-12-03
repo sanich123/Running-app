@@ -18,6 +18,7 @@ interface ManualActivitySearchParams {
   title?: string | string[];
   description?: string | string[];
   sport?: string | string[];
+  equipmentId?: string | string[];
   emotion?: string | string[];
   visibility?: string | string[];
   hideMap?: string | string[];
@@ -75,6 +76,7 @@ function getManualActivityParams(params: ManualActivitySearchParams) {
     title: limitText(getFirstParam(params.title) ?? '', ACTIVITY_INPUT_LIMITS.title),
     description: limitText(getFirstParam(params.description) ?? '', ACTIVITY_INPUT_LIMITS.description),
     sport: (getFirstParam(params.sport) ?? SPORTS_BTNS_VALUES.run) as SPORTS_BTNS_VALUES,
+    equipmentId: getFirstParam(params.equipmentId),
     emotion: (getFirstParam(params.emotion) ?? EMOTIONS_BTNS_VALUES.normal) as EMOTIONS_BTNS_VALUES,
     visibility: getActivityVisibility(params.visibility),
     hideMap: getFirstParam(params.hideMap) === 'true',
@@ -126,6 +128,7 @@ export function useSetManualActivityParams() {
     setDescription: (description: string) =>
       setParams({ description: limitText(description, ACTIVITY_INPUT_LIMITS.description) }),
     setSport: (sport: string) => setParams({ sport }),
+    setEquipmentId: (equipmentId: string) => setParams({ equipmentId }),
     setEmotion: (emotion: string) => setParams({ emotion }),
     setVisibility: (visibility: ActivityVisibility) => setParams({ visibility }),
     setHideMap: (hideMap: boolean) => setParams({ hideMap: String(hideMap) }),

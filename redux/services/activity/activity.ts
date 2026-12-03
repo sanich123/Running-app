@@ -137,7 +137,7 @@ export const activityApi = runichApi.injectEndpoints({
         method: Methods.patch,
         body,
       }),
-      invalidatesTags: [Tags.activities, Tags.statistics],
+      invalidatesTags: [Tags.activities, Tags.statistics, Tags.equipment],
     }),
     appendActivityMedia: mutation<ActivityMediaMutationResponse, AppendActivityMediaRequest>({
       query: ({ id, media }) => ({
@@ -160,7 +160,7 @@ export const activityApi = runichApi.injectEndpoints({
         method: Methods.post,
         body,
       }),
-      invalidatesTags: [Tags.activities, Tags.statistics],
+      invalidatesTags: [Tags.activities, Tags.statistics, Tags.equipment],
     }),
     importWatchWorkouts: mutation<WatchWorkoutBatchImportResponse, WatchWorkoutsImportRequest>({
       query: ({ id, workouts }) => ({
@@ -182,7 +182,7 @@ export const activityApi = runichApi.injectEndpoints({
         url: `/activity/${id}`,
         method: Methods.delete,
       }),
-      invalidatesTags: [Tags.activities, Tags.statistics],
+      invalidatesTags: [Tags.activities, Tags.statistics, Tags.equipment],
     }),
     getSeveralActivitiesByTheirIds: query<ActivityListItemResponse[], GetActivitiesByIdsRequest>({
       query: ({ ids }) => ({

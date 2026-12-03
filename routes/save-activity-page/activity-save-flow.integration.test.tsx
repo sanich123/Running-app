@@ -223,6 +223,25 @@ describe('activity save flows', () => {
   it('creates a manual activity with every editor field in the POST payload', async () => {
     let requestBody: unknown;
     server.use(
+      http.get(`${BASE_URL}/equipment`, () =>
+        HttpResponse.json([
+          {
+            id: 'bike-gear-1',
+            type: 'bike',
+            name: 'Road bike',
+            brand: 'Trek',
+            model: 'Domane',
+            bikeType: 'road',
+            initialDistanceMeters: 0,
+            distanceLimitMeters: null,
+            isDefault: true,
+            retiredAt: null,
+            totalDistanceMeters: 0,
+            activityCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]),
+      ),
       http.post(`${BASE_URL}/activity/${mockUserId}`, async ({ request }) => {
         requestBody = await request.json();
         return HttpResponse.json({ id: 'manual-activity-id' }, { status: 201 });
@@ -242,7 +261,8 @@ describe('activity save flows', () => {
       manualMinutes: '0',
       manualSeconds: '0',
       mode: 'manual',
-      sport: SPORTS_BTNS_VALUES.run,
+      sport: SPORTS_BTNS_VALUES.bike,
+      equipmentId: 'bike-gear-1',
       title: '',
     });
 
@@ -258,6 +278,7 @@ describe('activity save flows', () => {
         title: 'Morning activity',
         description: 'Felt strong and consistent',
         sport: SPORTS_BTNS_VALUES.bike,
+        equipmentId: 'bike-gear-1',
         emotion: EMOTIONS_BTNS_VALUES.good,
         visibility: 'followers',
         hideMap: false,
@@ -335,6 +356,7 @@ describe('activity save flows', () => {
         title: 'Morning activity',
         description: 'Felt strong and consistent',
         sport: SPORTS_BTNS_VALUES.bike,
+        equipmentId: null,
         emotion: EMOTIONS_BTNS_VALUES.good,
         visibility: 'followers',
         hideMap: false,
@@ -381,6 +403,7 @@ describe('activity save flows', () => {
         title: 'Morning activity',
         description: 'Felt strong and consistent',
         sport: SPORTS_BTNS_VALUES.bike,
+        equipmentId: null,
         emotion: EMOTIONS_BTNS_VALUES.good,
         visibility: 'followers',
         hideMap: false,

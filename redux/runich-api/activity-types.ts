@@ -97,11 +97,21 @@ export interface ActivityResponse {
   kilometresSplit?: ActivityKilometreSplitResponse[] | null;
   source?: string | null;
   sourceActivityId?: string | null;
+  equipmentId?: string | null;
+  equipment?: ActivityEquipmentResponse | null;
   sourceAppName?: string | null;
   recordingDeviceManufacturer?: string | null;
   recordingDeviceModel?: string | null;
   profile: ActivityProfileResponse;
   _count: ActivityCountResponse;
+}
+
+export interface ActivityEquipmentResponse {
+  id: string;
+  type: 'shoes' | 'bike';
+  name?: string | null;
+  brand?: string | null;
+  model?: string | null;
 }
 
 export type ActivityListItemResponse = Pick<

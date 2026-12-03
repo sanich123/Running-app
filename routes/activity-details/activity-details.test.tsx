@@ -90,6 +90,42 @@ describe('ActivityDetails', () => {
     );
   });
 
+  it('shows linked equipment on the owner activity page and opens its history', async () => {
+    mockStore.dispatch(runichApi.util.resetApiState());
+    mockStore.dispatch(setMockUserId(MOCK_SERVER_ACTIVITY.userId));
+    server.use(
+      http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
+        HttpResponse.json({
+          ...MOCK_SERVER_ACTIVITY,
+          equipment: { id: 'shoes-1', type: 'shoes', name: null, brand: 'ASICS', model: 'Novablast' },
+        }),
+      ),
+    );
+
+    await renderWithProviders(<ActivityDetails />);
+
+    expect(await screen.findByTestId('activity-equipment-card')).toBeOnTheScreen();
+    expect(screen.getByText('ASICS Novablast')).toBeOnTheScreen();
+    await userEvent.press(screen.getByTestId('activity-equipment-card'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/equipment/[id]', params: { id: 'shoes-1' } });
+  });
+
+  it('does not show private equipment on another user activity page', async () => {
+    server.use(
+      http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
+        HttpResponse.json({
+          ...MOCK_SERVER_ACTIVITY,
+          equipment: { id: 'shoes-1', type: 'shoes', name: null, brand: 'ASICS', model: 'Novablast' },
+        }),
+      ),
+    );
+
+    await renderWithProviders(<ActivityDetails />);
+
+    expect(await screen.findByTestId('full-view-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('activity-equipment-card')).toBeNull();
+  });
+
   it('lets the splits card fill the content width on mobile web', async () => {
     server.use(
       http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>

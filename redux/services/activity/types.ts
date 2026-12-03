@@ -24,6 +24,7 @@ interface ActivityAdditionalInfo {
   emotion: EMOTIONS_BTNS_VALUES;
   visibility: ActivityVisibility;
   hideMap?: boolean;
+  equipmentId?: string | null;
   media: ActivityMediaInput[];
   timeZone: string;
 }
@@ -66,7 +67,7 @@ export interface WatchWorkoutSyncCandidatesRequest {
 
 type ActivityEditableInfo = Pick<
   ActivityAdditionalInfo,
-  'title' | 'description' | 'sport' | 'emotion' | 'visibility' | 'hideMap'
+  'title' | 'description' | 'sport' | 'emotion' | 'visibility' | 'hideMap' | 'equipmentId'
 >;
 type ActivityEditableMetrics = Pick<FinishedActivity, 'date' | 'distance' | 'duration' | 'speed'>;
 
