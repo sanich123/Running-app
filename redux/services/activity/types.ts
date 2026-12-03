@@ -1,6 +1,6 @@
 import type { ActivityVisibility } from '@const/activity-visibility';
 import type { SPORTS_BTNS_VALUES } from '@const/sports';
-import type { WatchWorkoutImportIdentity } from '@R/runich-api/activity-types';
+import type { ActivityRecordCategory, WatchWorkoutImportIdentity } from '@R/runich-api/activity-types';
 import type { LastKmSplit } from '@R/slices/location/types';
 import type { EMOTIONS_BTNS_VALUES } from '@Routes/save-activity-page/emotion-btns/const';
 import type { ActivityHeartRateSample } from '@S/card/types';
@@ -90,6 +90,22 @@ export interface GetActivityLocationsRequest {
   activityId: string;
   replay?: boolean;
   raw?: boolean;
+  recordCategory?: ActivityRecordCategory;
+}
+
+export interface GetActivityRecordsRequest {
+  userId: string;
+  category?: ActivityRecordCategory;
+  includeExcluded?: boolean;
+}
+
+export interface SetActivityRecordExclusionRequest {
+  activityId: string;
+  excluded: boolean;
+}
+
+export interface ActivityRouteNormalizationRequest {
+  activityId: string;
 }
 
 export interface UploadRawActivityLocationsRequest {

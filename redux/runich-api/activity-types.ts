@@ -1,6 +1,6 @@
 import type { ACTIVITY_MIGRATION_STATUS } from './migration-status';
 import type { ActivityVisibility } from '@const/activity-visibility';
-import type { ActivityHeartRateSample, ActivityKilometreSplit, ActivityLocation } from '@S/card/types';
+import type { ActivityHeartRateSample, ActivityKilometreSplit, ActivityLocation } from '@S/activity/types';
 import type { MigrationSource } from '@U/migration-strava/sources';
 
 type ActivityMigrationStatus = (typeof ACTIVITY_MIGRATION_STATUS)[keyof typeof ACTIVITY_MIGRATION_STATUS];
@@ -97,6 +97,8 @@ export interface ActivityResponse {
   kilometresSplit?: ActivityKilometreSplitResponse[] | null;
   source?: string | null;
   sourceActivityId?: string | null;
+  routeIsNormalized?: boolean;
+  routeNormalizationRemovedPoints?: number | null;
   equipmentId?: string | null;
   equipment?: ActivityEquipmentResponse | null;
   sourceAppName?: string | null;
@@ -104,6 +106,14 @@ export interface ActivityResponse {
   recordingDeviceModel?: string | null;
   profile: ActivityProfileResponse;
   _count: ActivityCountResponse;
+}
+
+export interface ActivityRouteNormalizationResponse {
+  normalized?: boolean;
+  restored?: boolean;
+  reason?: 'no-repairable-jumps' | 'too-many-points' | 'route-too-short' | null;
+  removedPointCount?: number;
+  routeIsNormalized: boolean;
 }
 
 export interface ActivityEquipmentResponse {
@@ -249,6 +259,72 @@ export interface ActivityMediaResponse {
 export interface ActivityLocationsResponse {
   locations: ActivityLocationResponse[] | null;
   kilometresSplit: ActivityKilometreSplitResponse[] | null;
+  gpsAnomalies?: ActivityGpsAnomalyResponse[];
+  recordSegment?: ActivityRecordSegmentResponse | null;
+}
+
+export type ActivityRecordCategory =
+  '1k' | '3k' | '5k' | '10k' | 'half-marathon' | 'marathon' | '50k' | '100k' | '50mi' | '100mi';
+
+export interface ActivityRouteOverlayCoordinate {
+  latitude: number;
+  longitude: number;
+  timestamp: number | null;
+}
+
+export interface ActivityGpsAnomalyResponse {
+  startPointIndex: number;
+  endPointIndex: number;
+  reason: 'speed' | 'time-gap' | 'invalid-coordinate' | 'invalid-timestamp';
+  observedSpeedKmh: number | null;
+  thresholdSpeedKmh: number;
+  startTimestamp: number | null;
+  endTimestamp: number | null;
+  coordinates: ActivityRouteOverlayCoordinate[];
+}
+
+export interface ActivityRecordSegmentResponse {
+  category: ActivityRecordCategory;
+  durationMilliseconds: number;
+  startAt: string;
+  endAt: string;
+  coordinates: ActivityRouteOverlayCoordinate[];
+}
+
+export interface ActivityRecordItemResponse {
+  activityId: string;
+  title: string | null;
+  date: string;
+  timeZone: string | null;
+  distance: number;
+  duration: number;
+  locationName: string | null;
+  source: string | null;
+  category: ActivityRecordCategory;
+  durationMilliseconds: number;
+  startAt: string;
+  endAt: string;
+  startPointIndex: number;
+  startFraction: number;
+  endPointIndex: number;
+  endFraction: number;
+  excludedFromRecords: boolean;
+}
+
+export interface ActivityRecordCategoryResponse {
+  id: ActivityRecordCategory;
+  distanceMeters: number;
+  best: ActivityRecordItemResponse | null;
+}
+
+export interface ActivityRecordsResponse {
+  profileAvailable: boolean;
+  pendingAnalysisCount: number;
+  failedAnalysisCount: number;
+  categories?: ActivityRecordCategoryResponse[];
+  category?: ActivityRecordCategory;
+  distanceMeters?: number;
+  records?: ActivityRecordItemResponse[];
 }
 
 interface ActivityChartLocationResponse {

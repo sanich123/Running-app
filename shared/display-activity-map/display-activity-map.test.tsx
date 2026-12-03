@@ -84,4 +84,51 @@ describe('display activity map', () => {
     expect(screen.getByTestId('activity-map-zoom-in')).toBeEnabled();
     expect(screen.getByTestId('activity-map-zoom-out')).toBeEnabled();
   });
+
+  it('draws GPS anomalies and the exact record segment over the route', async () => {
+    const locations = [
+      { timestamp: 0, coords: { longitude: 37.6, latitude: 55.7 } },
+      { timestamp: 10_000, coords: { longitude: 37.7, latitude: 55.8 } },
+    ] as LocationObject[];
+    await renderWithProviders(
+      <DisplayActivityMap
+        locations={locations}
+        kilometresSplit={[]}
+        gpsAnomalies={[
+          {
+            startPointIndex: 0,
+            endPointIndex: 1,
+            reason: 'speed',
+            observedSpeedKmh: 40,
+            thresholdSpeedKmh: 30,
+            startTimestamp: 0,
+            endTimestamp: 10_000,
+            coordinates: [
+              { longitude: 37.6, latitude: 55.7, timestamp: 0 },
+              { longitude: 37.7, latitude: 55.8, timestamp: 10_000 },
+            ],
+          },
+        ]}
+        recordSegment={{
+          category: '1k',
+          durationMilliseconds: 300_000,
+          startAt: '2026-10-01T10:00:00.000Z',
+          endAt: '2026-10-01T10:05:00.000Z',
+          coordinates: [
+            { longitude: 37.61, latitude: 55.71, timestamp: 1_000 },
+            { longitude: 37.69, latitude: 55.79, timestamp: 9_000 },
+          ],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId('activity-gps-anomalies').props.shape.features[0].geometry.coordinates).toEqual([
+      [37.6, 55.7],
+      [37.7, 55.8],
+    ]);
+    expect(screen.getByTestId('activity-record-segment').props.shape.geometry.coordinates).toEqual([
+      [37.61, 55.71],
+      [37.69, 55.79],
+    ]);
+  });
 });

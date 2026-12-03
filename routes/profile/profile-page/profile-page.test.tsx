@@ -97,6 +97,18 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('profile-users-counter-whoUserFollows')).toBeOnTheScreen();
   });
 
+  it('opens the profile running records page', async () => {
+    const user = userEvent.setup();
+    await renderWithProviders(<ProfilePage />);
+
+    expect(await screen.findByTestId('profile-records-button')).toBeOnTheScreen();
+    await user.press(screen.getByTestId('profile-records-button'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: `/${ROUTES.records}`,
+      params: { userId: MOCK_SERVER_IDS.userId },
+    });
+  });
+
   it('uses the signed-in user when the route has no profile id', async () => {
     mockProfileRouteId = undefined;
     let requestedProfileId = '';
@@ -143,6 +155,7 @@ describe('ProfilePage', () => {
     await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`);
 
     expect(screen.queryByTestId('profile-statistics')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-records-button')).not.toBeOnTheScreen();
   });
 
   it('hides the follow control when the profile disallows new followers', async () => {

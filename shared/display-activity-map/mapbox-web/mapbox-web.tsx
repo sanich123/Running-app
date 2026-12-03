@@ -8,47 +8,25 @@ import {
 } from '@S/activity-route-replay/const';
 import { DISPLAY_ACTIVITY_MAP_CAMERA_PADDING } from '../const';
 import {
+  EMPTY_MAPBOX_LINE_COORDINATES,
+  EMPTY_MAPBOX_LINE_SEGMENTS,
   getRouteSpeedGradient,
   getKilometreSplitFeatures,
   getRouteBaseFeatures,
   getRouteFeatures,
+  loadMapboxStyles,
   updateMapboxBrandingPosition,
   styleKilometrePopup,
   updateWebAvatarMarker,
 } from './utils';
 import type { MapboxWebProps } from './types';
 
-let mapboxStylesPromise: Promise<void> | undefined;
-
-function loadMapboxStyles() {
-  if (!mapboxStylesPromise) {
-    mapboxStylesPromise = new Promise<void>((resolve, reject) => {
-      const existingLink = document.querySelector<HTMLLinkElement>('link[data-mapbox-styles]');
-      if (existingLink?.sheet) {
-        resolve();
-        return;
-      }
-
-      const stylesheet = existingLink ?? document.createElement('link');
-      stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/mapbox-gl.css';
-      stylesheet.dataset.mapboxStyles = 'true';
-      stylesheet.addEventListener('load', () => resolve(), { once: true });
-      stylesheet.addEventListener('error', () => reject(new Error('Failed to load Mapbox stylesheet')), { once: true });
-      if (!existingLink) document.head.appendChild(stylesheet);
-    }).catch((error: unknown) => {
-      mapboxStylesPromise = undefined;
-      throw error;
-    });
-  }
-
-  return mapboxStylesPromise;
-}
-
 export default function MapboxWeb({
   boundBox,
   routeCoordinates,
   routeSegmentColors,
+  anomalyCoordinates = EMPTY_MAPBOX_LINE_SEGMENTS,
+  recordCoordinates = EMPTY_MAPBOX_LINE_COORDINATES,
   kilometresSplit,
   kilometreUnit = 'km',
   showPlaybackMarker = false,
@@ -82,7 +60,7 @@ export default function MapboxWeb({
   );
   const routeFeatures = useMemo(() => getRouteFeatures(routeCoordinates), [routeCoordinates]);
   const routeSpeedGradient = useMemo(
-    () => getRouteSpeedGradient(routeCoordinates, routeSegmentColors ?? []),
+    () => getRouteSpeedGradient(routeCoordinates, routeSegmentColors),
     [routeCoordinates, routeSegmentColors],
   );
 
@@ -247,6 +225,46 @@ export default function MapboxWeb({
         },
       });
 
+      if (anomalyCoordinates.length) {
+        mapboxMap.addSource('activity-gps-anomalies', {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: anomalyCoordinates.map((coordinates, index) => ({
+              type: 'Feature' as const,
+              id: index,
+              properties: {},
+              geometry: { type: 'LineString' as const, coordinates },
+            })),
+          },
+        });
+        mapboxMap.addLayer({
+          id: 'activity-gps-anomalies-line',
+          type: 'line',
+          source: 'activity-gps-anomalies',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#e53935', 'line-width': 7, 'line-dasharray': [1.5, 1] },
+        });
+      }
+
+      if (recordCoordinates.length > 1) {
+        mapboxMap.addSource('activity-record-segment', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: recordCoordinates },
+          },
+        });
+        mapboxMap.addLayer({
+          id: 'activity-record-segment-line',
+          type: 'line',
+          source: 'activity-record-segment',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': '#ffd740', 'line-width': 9 },
+        });
+      }
+
       if (kilometreSplitFeatures.length) {
         mapboxMap.addSource('kilometre-splits', {
           type: 'geojson',
@@ -310,8 +328,10 @@ export default function MapboxWeb({
       }
 
       if (showPlaybackMarker) {
-        const initialCoordinate =
-          playbackCoordinateRef.current ?? (routeCoordinates[0] as [number, number] | undefined);
+        const [longitude, latitude] = routeCoordinates[0] ?? [];
+        const routeStartCoordinate: [number, number] | undefined =
+          longitude === undefined || latitude === undefined ? undefined : [longitude, latitude];
+        const initialCoordinate = playbackCoordinateRef.current ?? routeStartCoordinate;
         if (initialCoordinate) {
           const markerElement = document.createElement('div');
           markerElement.style.alignItems = 'center';
@@ -365,11 +385,13 @@ export default function MapboxWeb({
     kilometreSplitFeatures,
     kilometreUnit,
     mapControlsRef,
+    anomalyCoordinates,
     playbackCameraUpdateRef,
     routeBaseFeatures,
     routeCoordinates,
     routeFeatures,
     routeSpeedGradient,
+    recordCoordinates,
     safeAreaBottomInset,
     showPlaybackMarker,
   ]);

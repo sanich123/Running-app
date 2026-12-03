@@ -65,15 +65,18 @@ describe('RTK Query cache invalidation contracts', () => {
       'deleteLike',
       'deleteLikeToComment',
       'importWatchWorkouts',
+      'normalizeActivityRoute',
       'postCommentWithActivityId',
+      'restoreOriginalActivityRoute',
       'sendLike',
       'sendLikeToComment',
       'setActivityFavorite',
+      'setActivityRecordExclusion',
       'updateActivityInfo',
       'updateCommentByCommentId',
       'updateProfileByUserId',
     ]);
-    expect(invalidatingEndpoints).toHaveLength(18);
+    expect(invalidatingEndpoints).toHaveLength(21);
 
     for (const endpointName of invalidatingEndpoints) {
       expect(endpointDefinitions[endpointName].invalidatesTags).toBeDefined();

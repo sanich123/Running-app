@@ -1,37 +1,16 @@
 import type { RefObject } from 'react';
 import type { SPORTS_BTNS_VALUES } from '@const/sports';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
+import type {
+  ActivityGpsAnomalyResponse,
+  ActivityRecordCategory,
+  ActivityRecordSegmentResponse,
+} from '@R/runich-api/activity-types';
 import type { SerializedError } from '@reduxjs/toolkit';
 import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
+import type { ActivityKilometreSplit, ActivityLocation } from '@S/activity/types';
 
-export interface ActivityLocation {
-  coords: {
-    latitude: number;
-    longitude: number;
-    altitude?: number | null;
-    accuracy?: number | null;
-    altitudeAccuracy?: number | null;
-    heading?: number | null;
-    speed?: number | null;
-    timestamp?: number | null;
-    mocked?: boolean | null;
-  };
-  timestamp?: number;
-  mocked?: boolean | null;
-}
-
-export interface ActivityHeartRateSample {
-  /** Unix timestamp in milliseconds. */
-  timestamp: number;
-  beatsPerMinute: number;
-}
-
-export interface ActivityKilometreSplit {
-  lastKilometerDuration: number;
-  lastKilometerAltitude: number;
-  kilometerPoint?: ActivityLocation;
-  lastKilometerSteps?: number | null;
-}
+export type { ActivityHeartRateSample, ActivityKilometreSplit, ActivityLocation } from '@S/activity/types';
 
 export interface LikeType {
   id: string;
@@ -120,6 +99,7 @@ export interface ActivityCardProps {
   activity: ActivityCardData;
   isFullView?: boolean;
   isShowDescription: boolean;
+  recordCategory?: ActivityRecordCategory;
 }
 
 export interface ActivityMediaItem {
@@ -144,6 +124,8 @@ export interface ModalLikesListProps {
 export interface DisplayActivityMapProps {
   locations: ActivityLocation[];
   kilometresSplit: ActivityKilometreSplit[];
+  gpsAnomalies?: ActivityGpsAnomalyResponse[];
+  recordSegment?: ActivityRecordSegmentResponse | null;
 }
 
 interface Likes {

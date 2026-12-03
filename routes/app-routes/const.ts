@@ -1,6 +1,9 @@
 import { lazy } from 'react';
 
 export const LazyActivitiesList = lazy(() => import('@Routes/activities-list/activities-list'));
+export const LazyActivityRecordsPage = lazy(
+  () => import('@Routes/records/activity-records-page/activity-records-page'),
+);
 export const LazyActivity = lazy(() => import('@Routes/activity/activity'));
 export const LazyActivityDetailsPage = lazy(() => import('@Routes/activity-details/activity-details'));
 export const LazyAddTrackPage = lazy(() => import('@Routes/maps-page/add-track-page/add-track-page'));

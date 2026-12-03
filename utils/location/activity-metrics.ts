@@ -11,6 +11,8 @@ const MAX_TRACKING_SPEED_KMH = {
 } as const;
 
 const DEFAULT_MAX_TRACKING_SPEED_KMH = MAX_TRACKING_SPEED_KMH.run;
+// Let reported fix uncertainty soften the speed check without letting poor fixes hide large jumps.
+const MAX_GPS_ACCURACY_DISTANCE_ALLOWANCE_METERS = 15;
 
 export function getSpeedInMinsInKm(distance: number, time: number) {
   if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(time) || time <= 0) {
@@ -33,6 +35,23 @@ export function getSpeedInKmPerHour(distance: number, time: number) {
   }
 
   return distance / 1000 / (time / 3_600_000);
+}
+
+export function getMinimumPlausibleGpsSpeedInKmPerHour(
+  distance: number,
+  time: number,
+  previousAccuracy?: number | null,
+  currentAccuracy?: number | null,
+) {
+  const accuracyAllowance = [previousAccuracy, currentAccuracy].reduce<number>((total, accuracy) => {
+    return typeof accuracy === 'number' && Number.isFinite(accuracy) && accuracy > 0 ? total + accuracy : total;
+  }, 0);
+  const adjustedDistance = Math.max(
+    0,
+    distance - Math.min(MAX_GPS_ACCURACY_DISTANCE_ALLOWANCE_METERS, accuracyAllowance),
+  );
+
+  return getSpeedInKmPerHour(adjustedDistance, time);
 }
 
 export function getAverageCadence(steps: number | null | undefined, duration: number) {
@@ -64,5 +83,12 @@ export function isRunningActivity(sport: string) {
 }
 
 export function getMaxTrackingSpeedForSport(sport: string) {
-  return MAX_TRACKING_SPEED_KMH[sport as keyof typeof MAX_TRACKING_SPEED_KMH] ?? DEFAULT_MAX_TRACKING_SPEED_KMH;
+  const normalizedSport = sport.trim().toLowerCase();
+
+  if (isWalkingActivity(normalizedSport)) return MAX_TRACKING_SPEED_KMH.walk;
+  if (isCyclingActivity(normalizedSport)) return MAX_TRACKING_SPEED_KMH.bike;
+  if (isHikingActivity(normalizedSport)) return MAX_TRACKING_SPEED_KMH.hike;
+  if (isRunningActivity(normalizedSport)) return MAX_TRACKING_SPEED_KMH.run;
+
+  return DEFAULT_MAX_TRACKING_SPEED_KMH;
 }

@@ -5,6 +5,8 @@ export interface MapboxWebProps {
   boundBox: [number, number, number, number];
   routeCoordinates: number[][];
   routeSegmentColors?: string[];
+  anomalyCoordinates?: number[][][];
+  recordCoordinates?: number[][];
   kilometresSplit: ActivityKilometreSplit[];
   kilometreUnit?: string;
   showPlaybackMarker?: boolean;

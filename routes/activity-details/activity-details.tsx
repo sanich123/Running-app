@@ -1,11 +1,13 @@
 import { Suspense, useState } from 'react';
 import { Platform, View, StyleSheet } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, useTheme } from 'react-native-paper';
+import { ActivityIndicator, List, useTheme } from 'react-native-paper';
 import { MAX_MOBILE_WIDTH } from '@const/const';
 import { LABELS, ROUTES } from '@const/enums';
 import { useGetActivityByActivityIdQuery } from '@R/services/activity/activity';
 import { useAppSelector } from '@R/typed-hooks';
+import { ACTIVITY_RECORD_CATEGORIES } from '@Routes/records/activity-records-page/const';
+import { getSingleParam } from '@Routes/records/activity-records-page/utils';
 import Card from '@S/card/activity-card/activity-card';
 import ConfirmDialog from '@S/confirm-dialog/confirm-dialog';
 import CrossPlatformLayout from '@S/cross-platform-layout/cross-platform-layout';
@@ -17,7 +19,7 @@ import { ACTIVITY_ACTIONS_MENU } from './activity-actions-menu/const';
 import useDeleteActivityAction from './activity-actions-menu/delete-activity-button/use-delete-activity-action';
 import useEditActivityAction from './activity-actions-menu/edit-activity-button/use-edit-activity-action';
 import ActivityEquipmentCard from './activity-equipment-card/activity-equipment-card';
-import { LazyUsersSettingsIcons } from './const';
+import { ACTIVITY_RECORD_MAP_COPY, LazyUsersSettingsIcons } from './const';
 import KilometreSplitTable from './kilometre-split-table/kilometre-split-table';
 import Metrics from './metrics/metrics';
 
@@ -26,7 +28,11 @@ export default function ActivityDetails() {
   const { userId: currentUserId } = useAppSelector(({ auth }) => auth);
   const { language } = useAppSelector(({ settings }) => settings);
   const { push } = useRouter();
-  const { id: activityId } = useLocalSearchParams();
+  const { id: activityId, recordCategory } = useLocalSearchParams<{
+    id?: string | string[];
+    recordCategory?: string | string[];
+  }>();
+  const selectedRecordCategory = ACTIVITY_RECORD_CATEGORIES.find((item) => item === getSingleParam(recordCategory));
   const {
     isLoading,
     data: activity,
@@ -44,6 +50,7 @@ export default function ActivityDetails() {
   const editActivityAction = useEditActivityAction(activity);
   const deleteActivityAction = useDeleteActivityAction(activity);
   const menuText = ACTIVITY_ACTIONS_MENU[language];
+  const recordMapCopy = ACTIVITY_RECORD_MAP_COPY[language];
 
   return (
     <>
@@ -142,9 +149,25 @@ export default function ActivityDetails() {
             <ActivityIndicator size="large" testID="homeActivityIndicator" />
           ) : isSuccess && activity ? (
             <>
+              {selectedRecordCategory ? (
+                <List.Item
+                  testID="activity-record-map-link"
+                  title={recordMapCopy.title}
+                  description={recordMapCopy.description}
+                  left={(props) => <List.Icon {...props} icon="trophy-outline" />}
+                  right={(props) => <List.Icon {...props} icon="chevron-right" />}
+                  onPress={() =>
+                    push(
+                      `/${ROUTES.map}/${activity.id}?recordCategory=${encodeURIComponent(selectedRecordCategory)}` as never,
+                    )
+                  }
+                  style={[styles.splitsCard, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}
+                />
+              ) : null}
               <Card
                 isFullView
                 isShowDescription={!!activity.description}
+                recordCategory={selectedRecordCategory}
                 activity={{
                   ...activity,
                   commentsLength: activity._count.comments,
@@ -152,7 +175,7 @@ export default function ActivityDetails() {
                 }}
               />
               {isActivityOwner && activity.equipment ? <ActivityEquipmentCard equipment={activity.equipment} /> : null}
-              {Boolean(activity.kilometresSplit?.length) && (
+              {activity.kilometresSplit?.length ? (
                 <View
                   testID="activity-kilometre-splits-card"
                   style={[
@@ -165,9 +188,9 @@ export default function ActivityDetails() {
                       marginHorizontal: Platform.OS === 'web' ? 'auto' : 0,
                     },
                   ]}>
-                  <KilometreSplitTable kilometresSplit={activity.kilometresSplit ?? []} />
+                  <KilometreSplitTable kilometresSplit={activity.kilometresSplit} />
                 </View>
-              )}
+              ) : null}
               <Metrics />
             </>
           ) : isError ? (

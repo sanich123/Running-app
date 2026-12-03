@@ -3,7 +3,12 @@ import { recordLocationSample, setTooMuchSpeedDetails } from '@R/slices/location
 import { store } from '@R/store';
 import { getCurrentActivityDuration } from '@U/activity-duration';
 import { speakActivityReminder, speakCompletedKilometer } from '@U/speech/activity-voice';
-import { getMaxTrackingSpeedForSport, getSpeedInKmPerHour, getSpeedInMinsInKm } from '../activity-metrics';
+import {
+  getMaxTrackingSpeedForSport,
+  getMinimumPlausibleGpsSpeedInKmPerHour,
+  getSpeedInKmPerHour,
+  getSpeedInMinsInKm,
+} from '../activity-metrics';
 import {
   getDistance,
   getElevationChangeBetweenLocations,
@@ -11,6 +16,18 @@ import {
   getKilometerSplitCalculation,
 } from '../location-geometry';
 import type { LocationObject } from 'expo-location';
+
+function hasValidCoordinates(location: LocationObject) {
+  const { latitude, longitude } = location.coords;
+  return (
+    Number.isFinite(latitude) &&
+    Number.isFinite(longitude) &&
+    latitude >= -90 &&
+    latitude <= 90 &&
+    longitude >= -180 &&
+    longitude <= 180
+  );
+}
 
 export function getCompletedReminderCount(
   previousMovingDuration: number,
@@ -68,6 +85,22 @@ export function saveMetricsToStoreTaskManager(
   currentDistance: number,
   previousPosition: LocationObject | null,
 ) {
+  if (
+    !Number.isFinite(currentPosition.timestamp) ||
+    !hasValidCoordinates(currentPosition) ||
+    !Number.isFinite(currentDuration) ||
+    currentDuration < 0 ||
+    !Number.isFinite(currentDistance) ||
+    currentDistance < 0 ||
+    (previousPosition &&
+      (!Number.isFinite(previousPosition.timestamp) ||
+        currentPosition.timestamp <= previousPosition.timestamp ||
+        currentDuration === 0 ||
+        !hasValidCoordinates(previousPosition)))
+  ) {
+    return false;
+  }
+
   const { sport } = store.getState().activity;
   const locationState = store.getState().location;
   const {
@@ -86,9 +119,15 @@ export function saveMetricsToStoreTaskManager(
     activityReminders,
   } = getActivitySettings(store.getState().activitySettings);
   const speedInKmPerHour = getSpeedInKmPerHour(currentDistance, currentDuration);
+  const minimumPlausibleSpeedInKmPerHour = getMinimumPlausibleGpsSpeedInKmPerHour(
+    currentDistance,
+    currentDuration,
+    previousPosition?.coords.accuracy,
+    currentPosition.coords.accuracy,
+  );
   const maxSpeedInKmPerHour = getMaxTrackingSpeedForSport(sport);
 
-  if (speedInKmPerHour > maxSpeedInKmPerHour) {
+  if (minimumPlausibleSpeedInKmPerHour > maxSpeedInKmPerHour) {
     store.dispatch(setTooMuchSpeedDetails({ speed: speedInKmPerHour, timestamp: currentPosition.timestamp }));
     return false;
   }

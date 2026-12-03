@@ -27,7 +27,7 @@ export default function ActivityMediaItem({
 }: ActivityMediaItemProps) {
   const { width } = useWindowDimensions();
   const { mediaWidth, mediaHeight } = getActivityMediaDimensions(width);
-  const { activity } = useActivityCard();
+  const { activity, recordCategory } = useActivityCard();
   const { id: activityId, userId: activityOwnerId, hideMap, profile } = activity;
   const { userId: currentUserId } = useAppSelector(({ auth }) => auth);
   const { language } = useAppSelector(({ settings }) => settings);
@@ -102,11 +102,13 @@ export default function ActivityMediaItem({
       return errorToast(restrictedRoute);
     }
     if (isMap) {
-      void dispatch(activityApi.util.prefetch('getLocationsByActivityId', { activityId }, { ifOlderThan: 60 }));
+      void dispatch(
+        activityApi.util.prefetch('getLocationsByActivityId', { activityId, recordCategory }, { ifOlderThan: 60 }),
+      );
     }
     push(
       isMap
-        ? `/${ROUTES.map}/${activityId}`
+        ? `/${ROUTES.map}/${activityId}${createSearchParams({ recordCategory })}`
         : `/${ROUTES.media}/${Platform.OS === 'web' ? encodeURIComponent(mediaUrl) : activityId}${createSearchParams({
             indexOfPhoto: index,
             blurhash,

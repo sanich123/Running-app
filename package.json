@@ -41,7 +41,8 @@
     "expo:fix": "expo install --fix && yarn patches:check",
     "patches:check": "node scripts/check-yarn-patches.mjs",
     "prepare": "husky",
-    "deps": "npx npm-check-updates@latest"
+    "deps": "npx npm-check-updates@latest",
+    "lint": "expo lint"
   },
   "dependencies": {
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",

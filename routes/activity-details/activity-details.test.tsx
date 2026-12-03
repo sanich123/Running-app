@@ -3,7 +3,7 @@ import { act, screen, userEvent } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { Platform, StyleSheet } from 'react-native';
 import { MAX_MOBILE_WIDTH } from '@const/const';
-import { LANGUAGES } from '@const/enums';
+import { LANGUAGES, ROUTES } from '@const/enums';
 import { runichApi } from '@R/runich-api/runich-api';
 import { ERROR_COMPONENT_TEST_ID } from '@S/error-component/const';
 import { MOCK_ACTIVITY } from '@T/mocks/mock-activity';
@@ -17,10 +17,12 @@ import { REPORT_CONTENT_COPY } from '../../shared/moderation/report-content-dial
 import ActivityActionsMenu from './activity-actions-menu/activity-actions-menu';
 import { ACTIVITY_ACTIONS_MENU, ACTIVITY_DELETE_CONFIRMATION } from './activity-actions-menu/const';
 import ActivityDetails from './activity-details';
+import { ACTIVITY_RECORD_MAP_COPY } from './const';
 
 const mockHeaderRight: { current?: () => ReactNode } = {};
 const mockPush = jest.fn();
 const originalPlatformOS = Platform.OS;
+const mockSearchParams: { id?: string; recordCategory?: string } = { id: MOCK_SERVER_IDS.activityId };
 
 jest.mock('expo-router', () => {
   const routerMock = require('@T/utils/expo-router-toolbar-mock').createExpoRouterToolbarMock({
@@ -31,7 +33,7 @@ jest.mock('expo-router', () => {
   });
   return {
     ...routerMock,
-    useLocalSearchParams: () => ({ id: MOCK_SERVER_IDS.activityId }),
+    useLocalSearchParams: () => mockSearchParams,
     usePathname: () => `/activity/${MOCK_SERVER_IDS.activityId}`,
     useRouter: () => ({ push: mockPush, back: jest.fn() }),
   };
@@ -68,6 +70,7 @@ describe('ActivityDetails', () => {
     mockStore.dispatch(runichApi.util.resetApiState());
     mockStore.dispatch(setMockUserId('viewer-1'));
     mockPush.mockClear();
+    delete mockSearchParams.recordCategory;
   });
 
   afterEach(() => {
@@ -88,6 +91,18 @@ describe('ActivityDetails', () => {
     expect(StyleSheet.flatten(screen.getByTestId('cross-platform-scroll-view').props.contentContainerStyle)).toEqual(
       expect.not.objectContaining({ paddingHorizontal: 12 }),
     );
+  });
+
+  it('opens the selected personal record segment on the map', async () => {
+    mockSearchParams.recordCategory = '1k';
+    await renderWithProviders(<ActivityDetails />);
+
+    const recordMapLink = await screen.findByTestId('activity-record-map-link');
+    expect(screen.getByText(ACTIVITY_RECORD_MAP_COPY[LANGUAGES.russian].title)).toBeOnTheScreen();
+    expect(screen.getByText(ACTIVITY_RECORD_MAP_COPY[LANGUAGES.russian].description)).toBeOnTheScreen();
+    await userEvent.press(recordMapLink);
+
+    expect(mockPush).toHaveBeenCalledWith(`/${ROUTES.map}/${MOCK_SERVER_IDS.activityId}?recordCategory=1k`);
   });
 
   it('shows linked equipment on the owner activity page and opens its history', async () => {
