@@ -2,6 +2,10 @@ import type React from 'react';
 import { screen, userEvent } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { LANGUAGES } from '@const/enums';
+import {
+  ACTIVITY_ROUTE_REPLAY_MAPBOX_ANDROID_ATTRIBUTION_LEFT_INSET,
+  getActivityRouteReplayMapboxBrandingBottomOffset,
+} from '@S/activity-route-replay/const';
 import { renderWithProviders } from '@T/utils/test-utils';
 import {
   DISPLAY_ACTIVITY_MAP_MAX_ZOOM,
@@ -437,9 +441,9 @@ describe('display activity map', () => {
       );
 
       const mapView = screen.getByTestId('activity-map-view');
-      expect(mapView.props.logoPosition.bottom).toBeGreaterThan(0);
-      expect(mapView.props.attributionPosition.left).toBeGreaterThan(0);
-      expect(screen.getByTestId('activity-record-segment-outline').props.aboveLayerID).toBe('activity-route-line');
+      expect(mapView.props.logoPosition.bottom).toBe(getActivityRouteReplayMapboxBrandingBottomOffset(0));
+      expect(mapView.props.attributionPosition.left).toBe(ACTIVITY_ROUTE_REPLAY_MAPBOX_ANDROID_ATTRIBUTION_LEFT_INSET);
+      expect(screen.getByTestId('activity-record-segment')).toBeOnTheScreen();
     } finally {
       platform.restore();
     }

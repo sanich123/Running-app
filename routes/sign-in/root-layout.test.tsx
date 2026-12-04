@@ -18,6 +18,10 @@ jest.mock('react-native-toast-message', () => ({
   __esModule: true,
   default: () => null,
 }));
+jest.mock('@Routes/watch-import/health-connect-auto-sync/health-connect-auto-sync', () => ({
+  __esModule: true,
+  default: () => null,
+}));
 jest.mock('expo-router', () => {
   const { Text, View } = jest.requireActual('react-native');
   const Screen = () => null;

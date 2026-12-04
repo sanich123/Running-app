@@ -91,7 +91,7 @@ function makeSession(exerciseType: number, overrides: Record<string, unknown> = 
     exerciseType,
     metadata: { id: 'record-1', dataOrigin: 'com.example.watch' },
     title: ' Morning run ',
-    exerciseRoute: { type: 0, route: [] },
+    exerciseRoute: { type: 'DATA', route: [] },
     ...overrides,
   };
 }
@@ -308,27 +308,27 @@ describe('RunichHealth', () => {
     };
     const sessions = [
       makeSession(ExerciseType.RUNNING, {
-        exerciseRoute: { type: 0, route: [routePoint] },
+        exerciseRoute: { type: 'DATA', route: [routePoint] },
         metadata: { id: 'record-running', dataOrigin: 'com.example.watch' },
       }),
       makeSession(ExerciseType.RUNNING_TREADMILL, {
         startTime: '2026-10-08T09:00:00.000Z',
         endTime: '2026-10-08T08:00:00.000Z',
-        exerciseRoute: { type: 0, route: [] },
+        exerciseRoute: { type: 'DATA', route: [] },
         metadata: {},
         title: '   ',
       }),
-      makeSession(ExerciseType.BIKING, { exerciseRoute: { type: 1, route: [routePoint] } }),
+      makeSession(ExerciseType.BIKING, { exerciseRoute: { type: 'NO_DATA', route: [routePoint] } }),
       makeSession(ExerciseType.BIKING_STATIONARY, {
-        exerciseRoute: { type: 2, route: [] },
+        exerciseRoute: { type: 'CONSENT_REQUIRED', route: [] },
         metadata: { id: 'consent-success' },
       }),
       makeSession(ExerciseType.WALKING, {
-        exerciseRoute: { type: 2, route: [] },
+        exerciseRoute: { type: 'CONSENT_REQUIRED', route: [] },
         metadata: { id: 'consent-empty' },
       }),
       makeSession(ExerciseType.HIKING, {
-        exerciseRoute: { type: 2, route: [] },
+        exerciseRoute: { type: 'CONSENT_REQUIRED', route: [] },
         metadata: { id: 'consent-code' },
       }),
       makeSession(ExerciseType.SWIMMING_POOL),
