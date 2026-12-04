@@ -131,13 +131,13 @@ export default function PauseBtn() {
 
 const styles = StyleSheet.create({
   touchable: {
-    borderRadius: 38,
+    borderRadius: 30,
   },
   pauseBtn: {
     justifyContent: 'center',
     alignItems: 'center',
-    height: 72,
-    width: 72,
-    borderRadius: 36,
+    height: 56,
+    width: 56,
+    borderRadius: 28,
   },
 });

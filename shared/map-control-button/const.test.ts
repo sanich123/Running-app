@@ -1,10 +1,8 @@
-import { getMapControlButtonSize, getMapControlButtonStyle } from './const';
+import { MAP_CONTROL_BUTTON_SIZE, getMapControlButtonStyle } from './const';
 
 describe('map control button styles', () => {
-  it('selects a compact size for narrow screens and grows with available width', () => {
-    expect(getMapControlButtonSize(320)).toBe(48);
-    expect(getMapControlButtonSize(400)).toBe(52);
-    expect(getMapControlButtonSize(430)).toBe(56);
+  it('uses the same compact size as the activity settings control', () => {
+    expect(MAP_CONTROL_BUTTON_SIZE).toBe(44);
   });
 
   it('uses an opaque circular surface with a subtle outline', () => {

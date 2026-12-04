@@ -12,6 +12,7 @@ import { useAppSelector } from '@R/typed-hooks';
 import ConfirmDialog from '@S/confirm-dialog/confirm-dialog';
 import ErrorComponent from '@S/error-component/error-component';
 import { errorToast } from '@S/error-toast/error-toast';
+import { IOS_HEADER_ITEM_WIDTH_PROPS } from '@S/header-toolbar-const';
 import { EQUIPMENT_COPY } from '../const';
 import EquipmentActivityItem from '../equipment-activity-item/equipment-activity-item';
 import EquipmentSummaryCard from '../equipment-summary-card/equipment-summary-card';
@@ -73,7 +74,7 @@ export default function EquipmentDetailPage() {
         options={{
           title: equipmentName,
           headerRight:
-            Platform.OS === 'web'
+            Platform.OS !== 'ios'
               ? () => (
                   <Menu
                     visible={isActionsMenuVisible}
@@ -111,8 +112,30 @@ export default function EquipmentDetailPage() {
                   </Menu>
                 )
               : undefined,
-        }}
-      />
+        }}>
+        {Platform.OS === 'ios' ? (
+          <Stack.Toolbar placement="right">
+            <Stack.Toolbar.Menu
+              {...IOS_HEADER_ITEM_WIDTH_PROPS}
+              icon="ellipsis"
+              accessibilityLabel={copy.actions}
+              tintColor={colors.onSurface}>
+              <Stack.Toolbar.MenuAction icon="pencil" onPress={editEquipment}>
+                {copy.edit}
+              </Stack.Toolbar.MenuAction>
+              <Stack.Toolbar.MenuAction
+                icon={equipment.retiredAt ? 'arrow.uturn.backward' : 'archivebox'}
+                disabled={isUpdating}
+                onPress={() => {
+                  if (equipment.retiredAt) void setRetired(false);
+                  else setIsRetireDialogVisible(true);
+                }}>
+                {equipment.retiredAt ? copy.restore : copy.retire}
+              </Stack.Toolbar.MenuAction>
+            </Stack.Toolbar.Menu>
+          </Stack.Toolbar>
+        ) : null}
+      </Stack.Screen>
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
@@ -126,7 +149,7 @@ export default function EquipmentDetailPage() {
               equipment={equipment}
               language={language}
               isUpdating={isUpdating}
-              showActions={Platform.OS !== 'web'}
+              showActions={false}
               onEdit={editEquipment}
               onRetire={() => setIsRetireDialogVisible(true)}
               onRestore={() => void setRetired(false)}

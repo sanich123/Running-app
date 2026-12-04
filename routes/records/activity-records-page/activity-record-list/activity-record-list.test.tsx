@@ -33,7 +33,6 @@ describe('ActivityRecordList', () => {
 
   it('shows processing and failure states and lets the owner restore and open a workout', async () => {
     const onOpenActivity = jest.fn();
-    const onToggleExcluded = jest.fn();
     let updateBody: { excluded: boolean } | null = null;
     server.use(
       http.patch(`${BASE_URL}/activity/${record.activityId}/records-exclusion`, async ({ request }) => {
@@ -49,7 +48,6 @@ describe('ActivityRecordList', () => {
         isOwner
         language={LANGUAGES.russian}
         onOpenActivity={onOpenActivity}
-        onToggleExcluded={onToggleExcluded}
         pendingAnalysisCount={3}
         records={[record]}
         showExcluded
@@ -59,11 +57,10 @@ describe('ActivityRecordList', () => {
     expect(screen.getByText(copy.processing.replace('{count}', '3'))).toBeOnTheScreen();
     expect(screen.getByText(copy.failed)).toBeOnTheScreen();
     expect(screen.getByText(copy.excludedTitle)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('records-show-excluded'));
     await fireEvent.press(screen.getByTestId(`activity-record-${record.activityId}`));
+    await fireEvent.press(screen.getByTestId(`record-actions-menu-${record.activityId}`));
     await fireEvent.press(screen.getByTestId(`record-exclusion-${record.activityId}`));
 
-    expect(onToggleExcluded).toHaveBeenCalledTimes(1);
     expect(onOpenActivity).toHaveBeenCalledWith(record);
     await waitFor(() => expect(updateBody).toEqual({ excluded: false }));
   });
@@ -76,7 +73,6 @@ describe('ActivityRecordList', () => {
         isOwner
         language={LANGUAGES.russian}
         onOpenActivity={jest.fn()}
-        onToggleExcluded={jest.fn()}
         pendingAnalysisCount={0}
         records={[]}
         showExcluded
@@ -94,7 +90,6 @@ describe('ActivityRecordList', () => {
         isOwner={false}
         language={LANGUAGES.russian}
         onOpenActivity={jest.fn()}
-        onToggleExcluded={jest.fn()}
         pendingAnalysisCount={0}
         records={[]}
         showExcluded={false}

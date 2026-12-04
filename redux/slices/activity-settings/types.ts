@@ -26,6 +26,7 @@ interface ActivityReminder {
 }
 
 export interface ActivitySettings {
+  customMaxTrackingSpeedKmh: number | null;
   activityVoiceEnabled: boolean;
   activityVoiceMetrics: ActivityVoiceMetric[];
   activityVoiceIdentifier: string | null;
@@ -41,6 +42,7 @@ export interface ActivitySettings {
 export const DEFAULT_ACTIVITY_VOICE_METRICS: ActivityVoiceMetric[] = ['pace', 'movingTime', 'elevation'];
 
 export const ACTIVITY_SETTINGS_INITIAL_STATE: ActivitySettings = {
+  customMaxTrackingSpeedKmh: null,
   activityVoiceEnabled: false,
   activityVoiceMetrics: [...DEFAULT_ACTIVITY_VOICE_METRICS],
   activityVoiceIdentifier: null,

@@ -29,6 +29,9 @@ const activitySettings = createSlice({
     setSaveCameraPhotosToGallery: (state, action) => {
       state.saveCameraPhotosToGallery = action.payload;
     },
+    setCustomMaxTrackingSpeedKmh: (state, action) => {
+      state.customMaxTrackingSpeedKmh = action.payload;
+    },
     addActivityReminder: (state, action) => {
       state.activityReminders = [...(state.activityReminders ?? []), action.payload];
     },
@@ -47,6 +50,7 @@ export const {
   setNavigationAlertRepeatIntervalMinutes,
   setNavigationAlertsMuted,
   setSaveCameraPhotosToGallery,
+  setCustomMaxTrackingSpeedKmh,
   addActivityReminder,
   removeActivityReminder,
 } = activitySettings.actions;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Icon, useTheme } from 'react-native-paper';
 import { ROUTES, STATUSES } from '@const/enums';
@@ -21,6 +21,7 @@ import {
   ANDROID_ACTIVITY_HEADER_OUTLINE_COLOR,
   ACTIVITY_HEADER_BUTTON_SIZE,
   ACTIVITY_TRACKING_ERROR_COPY,
+  IOS_ACTIVITY_HEADER_BUTTON_STYLE,
   IOS_ACTIVITY_HEADER_ICON_COLOR,
   getActivityHeaderButtonStyle,
   isActivityHeaderButtonTap,
@@ -97,7 +98,7 @@ export default function CloseBtn() {
           android_ripple={{ color: colors.onSurface, radius: ACTIVITY_HEADER_BUTTON_SIZE / 2 }}
           disabled={isStoppingTracking}
           onPress={stopTrackingAndClose}
-          style={styles.iosHeaderButton}
+          style={IOS_ACTIVITY_HEADER_BUTTON_STYLE}
           testID="activity-close-button">
           {isStoppingTracking ? (
             <ActivityIndicator size={18} color={IOS_ACTIVITY_HEADER_ICON_COLOR} />
@@ -143,16 +144,3 @@ export default function CloseBtn() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  iosHeaderButton: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.72)',
-    borderColor: 'rgba(0, 0, 0, 0.12)',
-    borderRadius: 22,
-    borderWidth: StyleSheet.hairlineWidth,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
-});

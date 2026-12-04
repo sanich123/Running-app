@@ -1,3 +1,5 @@
+import type React from 'react';
+import type { ReactNode } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { LANGUAGES, ROUTES } from '@const/enums';
@@ -13,6 +15,48 @@ const mockPush = jest.fn();
 const mockSetEquipmentId = jest.fn();
 let mockActivityParams = { equipmentId: undefined as string | undefined, sport: 'run', isEditingActivity: false };
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@expo/ui/swift-ui', () => {
+  const ReactRuntime = jest.requireActual('react') as typeof React;
+  const { Pressable, Text, View } = jest.requireActual('react-native');
+
+  return {
+    Button: ({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) =>
+      ReactRuntime.createElement(
+        Pressable,
+        { accessibilityRole: 'button', onPress, testID },
+        ReactRuntime.createElement(Text, null, label),
+      ),
+    HStack: ({ children, modifiers }: { children: ReactNode; modifiers?: { accessibilityLabel?: string }[] }) =>
+      ReactRuntime.createElement(
+        View,
+        { accessibilityLabel: modifiers?.find(({ accessibilityLabel }) => accessibilityLabel)?.accessibilityLabel },
+        children,
+      ),
+    Host: ({ children }: { children: ReactNode }) => ReactRuntime.createElement(View, null, children),
+    Image: ({ systemName }: { systemName: string }) => ReactRuntime.createElement(Text, null, systemName),
+    Menu: ({ children, label, testID }: { children: ReactNode; label: ReactNode; testID: string }) => {
+      const [isOpen, setIsOpen] = ReactRuntime.useState(false);
+      return ReactRuntime.createElement(
+        View,
+        null,
+        ReactRuntime.createElement(
+          Pressable,
+          { accessibilityRole: 'button', testID, onPress: () => setIsOpen(true) },
+          label,
+        ),
+        isOpen ? children : null,
+      );
+    },
+    Text: ({ children }: { children: ReactNode }) => ReactRuntime.createElement(Text, null, children),
+  };
+});
+jest.mock('@expo/ui/swift-ui/modifiers', () => ({
+  accessibilityLabel: (label: string) => ({ accessibilityLabel: label }),
+  foregroundStyle: (color: string) => ({ color }),
+  frame: (options: Record<string, unknown>) => ({ frame: options }),
+  lineLimit: (lines: number) => ({ lines }),
+  truncationMode: (mode: string) => ({ mode }),
+}));
 jest.mock('../manual-activity-params', () => ({
   useManualActivityParams: () => mockActivityParams,
   useSetManualActivityParams: () => ({ setEquipmentId: mockSetEquipmentId }),
@@ -81,7 +125,7 @@ describe('EquipmentSelector', () => {
     await renderWithProviders(<EquipmentSelector />);
 
     await waitFor(() => expect(mockSetEquipmentId).toHaveBeenCalledWith('shoes-1'));
-    expect(await screen.findByText('Без экипировки')).toBeOnTheScreen();
+    expect(screen.getByTestId('equipment-selector-trigger')).toBeOnTheScreen();
     expect(screen.queryByText('City bike')).toBeNull();
   });
 
@@ -91,11 +135,11 @@ describe('EquipmentSelector', () => {
     await renderWithProviders(<EquipmentSelector />);
 
     await fireEvent.press(await screen.findByTestId('equipment-selector-trigger'));
-    await fireEvent.press(screen.getByText('Без экипировки'));
+    await fireEvent.press(await screen.findByTestId('equipment-selector-none'));
     expect(mockSetEquipmentId).toHaveBeenCalledWith('none');
 
     await fireEvent.press(screen.getByTestId('equipment-selector-trigger'));
-    await fireEvent.press(screen.getAllByText('ASICS Novablast').at(-1)!);
+    await fireEvent.press(await screen.findByTestId('equipment-selector-shoes-1'));
     expect(mockSetEquipmentId).toHaveBeenLastCalledWith('shoes-1');
   });
 
@@ -105,8 +149,8 @@ describe('EquipmentSelector', () => {
     await renderWithProviders(<EquipmentSelector />);
 
     expect(await screen.findByText(/^Old pair$/)).toBeOnTheScreen();
-    await fireEvent.press(screen.getByText(/^Old pair$/));
-    await fireEvent.press(screen.getAllByText(/Old pair/).at(-1)!);
+    await fireEvent.press(screen.getByTestId('equipment-selector-trigger'));
+    await fireEvent.press(await screen.findByTestId('equipment-selector-shoes-retired'));
     expect(mockSetEquipmentId).toHaveBeenCalledWith('shoes-retired');
   });
 
@@ -121,7 +165,7 @@ describe('EquipmentSelector', () => {
   it('provides an add action from the workout selector', async () => {
     server.use(http.get(`${BASE_URL}/equipment`, () => HttpResponse.json([])));
     await renderWithProviders(<EquipmentSelector />);
-    await fireEvent.press(await screen.findByText('Добавить экипировку'));
+    await fireEvent.press(await screen.findByTestId('equipment-selector-add'));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: `/${ROUTES.equipment}/${ROUTES.newEquipment}`,

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { LANGUAGES } from '@const/enums';
 import { runichApi } from '@R/runich-api/runich-api';
@@ -49,12 +49,10 @@ describe('MapPage', () => {
     expect(await screen.findByTestId('display-activity-map')).toBeOnTheScreen();
   });
 
-  it('shows a record segment with its time and lets the owner clean and restore the route', async () => {
+  it('shows a record segment and keeps the GPS cleanup action hidden for now', async () => {
+    const copy = MAP_PAGE_COPY[LANGUAGES.russian];
     mockSearchParams.recordCategory = '1k';
     mockStore.dispatch(setMockUserId(MOCK_SERVER_IDS.userId));
-    let routeIsNormalized = false;
-    let normalizeRequested = false;
-    let restoreRequested = false;
     server.use(
       http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
         HttpResponse.json({
@@ -63,7 +61,7 @@ describe('MapPage', () => {
           sport: 'run',
           timeZone: 'UTC',
           hideMap: false,
-          routeIsNormalized,
+          routeIsNormalized: false,
         }),
       ),
       http.get(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/locations`, () =>
@@ -87,6 +85,19 @@ describe('MapPage', () => {
                 { latitude: 55.001, longitude: 37.001, timestamp: 10_000 },
               ],
             },
+            {
+              startPointIndex: 1,
+              endPointIndex: 2,
+              reason: 'time-gap',
+              observedSpeedKmh: null,
+              thresholdSpeedKmh: 30,
+              startTimestamp: 10_000,
+              endTimestamp: 40_000,
+              coordinates: [
+                { latitude: 55.001, longitude: 37.001, timestamp: 10_000 },
+                { latitude: 55.002, longitude: 37.002, timestamp: 40_000 },
+              ],
+            },
           ],
           recordSegment: {
             category: '1k',
@@ -100,34 +111,102 @@ describe('MapPage', () => {
           },
         }),
       ),
-      http.post(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/normalize-route`, () => {
-        normalizeRequested = true;
-        routeIsNormalized = true;
-        return HttpResponse.json({ normalized: true, routeIsNormalized: true, removedPointCount: 1 });
-      }),
-      http.post(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/restore-original-route`, () => {
-        restoreRequested = true;
-        routeIsNormalized = false;
-        return HttpResponse.json({ restored: true, routeIsNormalized: false });
+    );
+
+    await renderWithProviders(<MapPage />);
+
+    expect(await screen.findByText(MAP_PAGE_COPY[LANGUAGES.russian].recordSegment)).toBeOnTheScreen();
+    expect(screen.getByText('5:00 · 10:00:00 – 10:05:00')).toBeOnTheScreen();
+    expect(screen.getByText(copy.gpsAnomalies.replace('{count}', '2'))).toBeOnTheScreen();
+    expect(screen.queryByTestId('normalize-route-button')).toBeNull();
+    expect(screen.queryByTestId('restore-original-route-button')).toBeNull();
+
+    const recordSegmentToggle = screen.getByTestId('record-segment-highlight-toggle');
+    const gpsAnomaliesToggle = screen.getByTestId('gps-anomalies-highlight-toggle');
+    expect(recordSegmentToggle.props.accessibilityState.selected).toBe(false);
+    expect(gpsAnomaliesToggle.props.accessibilityState.selected).toBe(false);
+
+    await fireEvent.press(recordSegmentToggle);
+    expect(recordSegmentToggle.props.accessibilityState.selected).toBe(true);
+
+    await fireEvent.press(gpsAnomaliesToggle);
+    expect(recordSegmentToggle.props.accessibilityState.selected).toBe(false);
+    expect(gpsAnomaliesToggle.props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('gps-anomaly-focus-count')).toHaveTextContent('1/2');
+    expect(screen.getByTestId('gps-anomaly-explanation')).toHaveTextContent(
+      copy.gpsAnomalySpeedReason.replace('{speed}', '40').replace('{threshold}', '30'),
+    );
+
+    await fireEvent.press(screen.getByTestId('gps-anomaly-focus-next'));
+    expect(screen.getByTestId('gps-anomaly-focus-count')).toHaveTextContent('2/2');
+    expect(screen.getByTestId('gps-anomaly-explanation')).toHaveTextContent(
+      copy.gpsAnomalyTimeGapReason.replace('{gap}', '0:30'),
+    );
+
+    await fireEvent.press(screen.getByTestId('gps-anomaly-focus-next'));
+    expect(screen.getByTestId('gps-anomaly-focus-count')).toHaveTextContent('1/2');
+    await fireEvent.press(screen.getByTestId('gps-anomaly-focus-previous'));
+    expect(screen.getByTestId('gps-anomaly-focus-count')).toHaveTextContent('2/2');
+
+    await fireEvent.press(gpsAnomaliesToggle);
+    expect(gpsAnomaliesToggle.props.accessibilityState.selected).toBe(false);
+  });
+
+  it('hides another user’s map when the activity owner disables map sharing', async () => {
+    mockStore.dispatch(changeLanguage(LANGUAGES.english));
+    let locationsRequestCount = 0;
+    server.use(
+      http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
+        HttpResponse.json({ ...MOCK_SERVER_ACTIVITY, userId: 'another-owner', hideMap: true }),
+      ),
+      http.get(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/locations`, () => {
+        locationsRequestCount += 1;
+        return HttpResponse.json({ locations: [], kilometresSplit: [] });
       }),
     );
 
     await renderWithProviders(<MapPage />);
 
-    expect(await screen.findByText('Рекордный отрезок · 5:00')).toBeOnTheScreen();
-    expect(screen.getByText('10:00:00 – 10:05:00')).toBeOnTheScreen();
-    expect(screen.getByText('Подозрительные GPS-сегменты: 1')).toBeOnTheScreen();
-    await fireEvent.press(screen.getByTestId('normalize-route-button'));
-    await waitFor(() => expect(normalizeRequested).toBe(true));
-    expect(await screen.findByText(MAP_PAGE_COPY[LANGUAGES.russian].normalized)).toBeOnTheScreen();
+    expect(await screen.findByText(MAP_PAGE_COPY[LANGUAGES.english].hiddenMap)).toBeOnTheScreen();
+    expect(screen.queryByTestId('display-activity-map')).toBeNull();
+    expect(locationsRequestCount).toBe(0);
+  });
+
+  it('restores a normalized route for its owner', async () => {
+    mockStore.dispatch(setMockUserId(MOCK_SERVER_IDS.userId));
+    let restoreRequestCount = 0;
+    server.use(
+      http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
+        HttpResponse.json({
+          ...MOCK_SERVER_ACTIVITY,
+          userId: MOCK_SERVER_IDS.userId,
+          hideMap: false,
+          routeIsNormalized: true,
+        }),
+      ),
+      http.post(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/restore-original-route`, () => {
+        restoreRequestCount += 1;
+        return HttpResponse.json({ routeIsNormalized: false, restored: true });
+      }),
+    );
+
+    await renderWithProviders(<MapPage />);
     await fireEvent.press(await screen.findByTestId('restore-original-route-button'));
-    await waitFor(() => expect(restoreRequested).toBe(true));
+
     expect(await screen.findByText(MAP_PAGE_COPY[LANGUAGES.russian].restored)).toBeOnTheScreen();
+    expect(restoreRequestCount).toBe(1);
   });
 
   it('renders error state', async () => {
     server.use(http.get(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/locations`, errorResponse));
     await renderWithProviders(<MapPage />);
+    expect(await screen.findByTestId(ERROR_COMPONENT_TEST_ID)).toBeOnTheScreen();
+  });
+
+  it('renders the activity details error state', async () => {
+    server.use(http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, errorResponse));
+    await renderWithProviders(<MapPage />);
+
     expect(await screen.findByTestId(ERROR_COMPONENT_TEST_ID)).toBeOnTheScreen();
   });
 
@@ -138,6 +217,13 @@ describe('MapPage', () => {
 
     expect(await screen.findByTestId('activity-route-replay')).toBeOnTheScreen();
     expect(screen.queryByTestId('display-activity-map')).toBeNull();
+  });
+
+  it('uses the current user profile for replay when no profile id is provided', async () => {
+    mockSearchParams.replay = '1';
+    await renderWithProviders(<MapPage />);
+
+    expect(await screen.findByTestId('activity-route-replay')).toBeOnTheScreen();
   });
 
   it('renders nothing when no activity id is provided', async () => {

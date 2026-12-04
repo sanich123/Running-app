@@ -1,5 +1,6 @@
 import { fireEvent, screen, userEvent } from '@testing-library/react-native';
 import * as ExpoVideo from 'expo-video';
+import { StyleSheet } from 'react-native';
 import { TEST_URLS } from '@T/mocks/const';
 import { renderWithProviders } from '@T/utils/test-utils';
 import { formatVideoDuration } from '../const';
@@ -121,6 +122,9 @@ describe('VideoMedia', () => {
 
     await userEvent.setup().press(screen.getByTestId('metadata-only-video-play'));
     expect(screen.getByText('1:01')).toBeOnTheScreen();
+    const durationStyle = StyleSheet.flatten(screen.getByTestId('metadata-only-video-duration').props.style);
+    expect(durationStyle).toEqual(expect.objectContaining({ left: 8, position: 'absolute', top: 8 }));
+    expect(durationStyle).not.toHaveProperty('right');
     expect(player.play).toHaveBeenCalledTimes(1);
   });
 

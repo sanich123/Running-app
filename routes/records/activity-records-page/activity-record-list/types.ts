@@ -7,7 +7,6 @@ export interface ActivityRecordListProps {
   isOwner: boolean;
   language: string;
   onOpenActivity: (record: ActivityRecordItemResponse) => void;
-  onToggleExcluded: () => void;
   pendingAnalysisCount: number;
   records: ActivityRecordItemResponse[];
   showExcluded: boolean;

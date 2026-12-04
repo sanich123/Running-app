@@ -1,5 +1,8 @@
+import type * as ReactModule from 'react';
+import type { ReactNode } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
+import type * as ReactNativeModule from 'react-native';
 import { LANGUAGES, ROUTES } from '@const/enums';
 import { runichApi } from '@R/runich-api/runich-api';
 import { changeLanguage } from '@R/slices/settings/settings';
@@ -13,11 +16,21 @@ import { ACTIVITY_RECORDS_COPY } from './const';
 const mockPush = jest.fn();
 const mockSearchParams: { userId?: string; category?: string } = { userId: 'records-owner' };
 
-jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
-  useLocalSearchParams: () => mockSearchParams,
-  useRouter: () => ({ push: mockPush }),
-}));
+jest.mock('expo-router', () => {
+  const React = require('react') as typeof ReactModule;
+  const { Text } = require('react-native') as Pick<typeof ReactNativeModule, 'Text'>;
+  const Screen = ({ options }: { options?: { headerRight?: () => ReactNode } }) => options?.headerRight?.() ?? null;
+  const ToolbarContainer = ({ children }: { children?: ReactNode }) =>
+    React.createElement(React.Fragment, null, children);
+  const MenuAction = ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
+    React.createElement(Text, { onPress }, children);
+  const Toolbar = Object.assign(ToolbarContainer, { Menu: ToolbarContainer, MenuAction });
+  return {
+    Stack: { Screen, Toolbar },
+    useLocalSearchParams: () => mockSearchParams,
+    useRouter: () => ({ push: mockPush }),
+  };
+});
 jest.mock('@S/error-toast/error-toast', () => ({ errorToast: jest.fn() }));
 
 function makeRecord(activityId: string, durationMilliseconds: number, excludedFromRecords = false) {
@@ -121,7 +134,13 @@ describe('ActivityRecordsPage', () => {
     await fireEvent.press(screen.getByTestId('activity-record-fast-activity'));
     expect(mockPush).toHaveBeenCalledWith(`/${ROUTES.activity}/fast-activity?recordCategory=1k`);
 
-    await fireEvent.press(screen.getByTestId('records-show-excluded'));
+    const headerMenuTrigger = screen.queryByTestId('records-header-menu-trigger');
+    if (headerMenuTrigger) {
+      await fireEvent.press(headerMenuTrigger);
+      await fireEvent.press(screen.getByTestId('records-header-toggle-excluded'));
+    } else {
+      await fireEvent.press(screen.getByText(ACTIVITY_RECORDS_COPY[LANGUAGES.russian].showExcluded));
+    }
     expect(await screen.findByText(ACTIVITY_RECORDS_COPY[LANGUAGES.russian].excludedTitle)).toBeOnTheScreen();
     expect(await screen.findByTestId('activity-record-excluded-activity')).toBeOnTheScreen();
     await fireEvent.press(screen.getByTestId('record-exclusion-excluded-activity'));

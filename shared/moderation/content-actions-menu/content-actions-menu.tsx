@@ -22,7 +22,8 @@ export default function ContentActionsMenu({
     setHasOpened(true);
     setIsVisible(true);
   };
-  const hasActions = showReport || !!additionalActions?.length || (!!onBlock && !!blockLabel);
+  const canReport = showReport && !!reportLabel && !!reportTestID && !!onReport;
+  const hasActions = canReport || !!additionalActions?.length || (!!onBlock && !!blockLabel);
 
   return hasActions ? (
     hasOpened ? (
@@ -49,18 +50,18 @@ export default function ContentActionsMenu({
             style={styles.trigger}
           />
         }>
-        {showReport ? (
+        {canReport ? (
           <Menu.Item
             leadingIcon="flag-outline"
-            title={reportLabel}
+            title={reportLabel!}
             dense
             rippleColor={colors.primaryContainer}
             style={styles.item}
             titleStyle={styles.menuTitle}
-            testID={reportTestID}
+            testID={reportTestID!}
             onPress={() => {
               setIsVisible(false);
-              onReport();
+              onReport?.();
             }}
           />
         ) : null}

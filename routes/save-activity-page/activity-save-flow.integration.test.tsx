@@ -1,3 +1,5 @@
+import type React from 'react';
+import type { ReactNode } from 'react';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { ACTIVITY_SAVE_BTN_TEST_ID } from '@const/activity-save-btn';
@@ -70,22 +72,41 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@expo/ui/swift-ui', () => {
-  const React = jest.requireActual('react');
+  const ReactRuntime = jest.requireActual('react') as typeof React;
   const { Pressable, Text, View } = jest.requireActual('react-native');
 
   return {
-    Button: ({ label, onPress, testID }: { label: string; onPress?: () => void; testID?: string }) =>
-      React.createElement(
+    Button: ({ label, onPress, testID }: { label: ReactNode; onPress?: () => void; testID?: string }) =>
+      ReactRuntime.createElement(
         Pressable,
         { accessibilityRole: 'button', onPress, testID },
-        React.createElement(Text, null, label),
+        ReactRuntime.createElement(Text, null, label),
       ),
-    Host: ({ children }: { children: React.ReactNode }) => React.createElement(View, null, children),
-    Menu: ({ children, label, testID }: { children: React.ReactNode; label: string; testID?: string }) =>
-      React.createElement(View, { accessibilityLabel: label, testID }, children),
+    HStack: ({ children, modifiers }: { children: ReactNode; modifiers?: { accessibilityLabel?: string }[] }) =>
+      ReactRuntime.createElement(
+        View,
+        { accessibilityLabel: modifiers?.find(({ accessibilityLabel }) => accessibilityLabel)?.accessibilityLabel },
+        children,
+      ),
+    Host: ({ children }: { children: ReactNode }) => ReactRuntime.createElement(View, null, children),
+    Image: ({ systemName }: { systemName: string }) => ReactRuntime.createElement(Text, null, systemName),
+    Menu: ({ children, label, testID }: { children: ReactNode; label: ReactNode; testID?: string }) =>
+      ReactRuntime.createElement(
+        View,
+        null,
+        ReactRuntime.createElement(Pressable, { accessibilityRole: 'button', testID }, label),
+        children,
+      ),
+    Text: ({ children }: { children: ReactNode }) => ReactRuntime.createElement(Text, null, children),
   };
 });
-jest.mock('@expo/ui/swift-ui/modifiers', () => ({ labelStyle: jest.fn() }));
+jest.mock('@expo/ui/swift-ui/modifiers', () => ({
+  accessibilityLabel: (label: string) => ({ accessibilityLabel: label }),
+  foregroundStyle: (color: string) => ({ color }),
+  frame: () => ({}),
+  lineLimit: () => ({}),
+  truncationMode: () => ({}),
+}));
 
 const mockExpoRouter = jest.requireMock('expo-router') as {
   __getRouteParams: () => RouteParams;

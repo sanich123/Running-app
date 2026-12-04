@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Button, Menu, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, IconButton, Menu, Text, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
 import { useGetEquipmentQuery } from '@R/services/equipment/equipment';
 import { useAppSelector } from '@R/typed-hooks';
@@ -64,56 +64,68 @@ export default function EquipmentSelector() {
   return (
     <View style={[styles.container, { borderColor: colors.outlineVariant }]}>
       <Text variant="labelLarge">{copy.chooseEquipment}</Text>
-      {isLoading ? (
-        <ActivityIndicator size="small" />
-      ) : isError ? (
-        <View style={styles.errorRow}>
-          <Text variant="bodySmall" style={{ color: colors.error }}>
-            {copy.failedToLoad}
-          </Text>
-          <Button compact onPress={() => void refetch()}>
-            {copy.retry}
-          </Button>
-        </View>
-      ) : (
-        <Menu
-          visible={isMenuVisible}
-          onDismiss={() => setIsMenuVisible(false)}
-          anchor={
-            <Button
-              mode="outlined"
-              icon={equipmentType === 'bike' ? 'bike' : 'shoe-sneaker'}
-              contentStyle={styles.buttonContent}
-              testID="equipment-selector-trigger"
-              onPress={() => setIsMenuVisible(true)}>
-              {selectedTitle}
+      <View style={styles.selectorRow}>
+        {isLoading ? (
+          <ActivityIndicator size="small" />
+        ) : isError ? (
+          <View style={[styles.errorRow, styles.selectorButton]}>
+            <Text variant="bodySmall" style={{ color: colors.error }}>
+              {copy.failedToLoad}
+            </Text>
+            <Button compact onPress={() => void refetch()}>
+              {copy.retry}
             </Button>
-          }>
-          <Menu.Item title={copy.withoutEquipment} onPress={() => selectEquipment('none')} />
-          {menuItems.map((item) => (
-            <Menu.Item
-              key={item.id}
-              leadingIcon={item.type === 'bike' ? 'bike' : 'shoe-sneaker'}
-              title={`${getEquipmentDisplayName(item, language)}${item.retiredAt ? ` (${copy.retired})` : ''}`}
-              onPress={() => selectEquipment(item.id)}
-            />
-          ))}
-        </Menu>
-      )}
+          </View>
+        ) : (
+          <Menu
+            visible={isMenuVisible}
+            onDismiss={() => setIsMenuVisible(false)}
+            anchor={
+              <Button
+                mode="outlined"
+                icon={equipmentType === 'bike' ? 'bike' : 'shoe-sneaker'}
+                style={styles.selectorButton}
+                contentStyle={styles.buttonContent}
+                testID="equipment-selector-trigger"
+                onPress={() => setIsMenuVisible(true)}>
+                {selectedTitle}
+              </Button>
+            }>
+            <Menu.Item title={copy.withoutEquipment} onPress={() => selectEquipment('none')} />
+            {menuItems.map((item) => (
+              <Menu.Item
+                key={item.id}
+                leadingIcon={item.type === 'bike' ? 'bike' : 'shoe-sneaker'}
+                title={`${getEquipmentDisplayName(item, language)}${item.retiredAt ? ` (${copy.retired})` : ''}`}
+                onPress={() => selectEquipment(item.id)}
+              />
+            ))}
+          </Menu>
+        )}
+        <IconButton
+          testID="equipment-selector-add"
+          accessibilityLabel={copy.addFirst}
+          icon="plus"
+          size={20}
+          mode="contained-tonal"
+          style={styles.addButton}
+          onPress={openNewEquipment}
+        />
+      </View>
       {matchingEquipment.length || isError ? null : (
         <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
           {copy.noEquipmentForSport}
         </Text>
       )}
-      <Button mode="text" icon="plus" compact onPress={openNewEquipment}>
-        {copy.addFirst}
-      </Button>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { borderBottomWidth: StyleSheet.hairlineWidth, gap: 8, paddingVertical: 12 },
+  selectorRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  selectorButton: { flex: 1, minWidth: 0 },
   buttonContent: { justifyContent: 'flex-start' },
   errorRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  addButton: { borderRadius: 20, height: 40, margin: 0, width: 40 },
 });

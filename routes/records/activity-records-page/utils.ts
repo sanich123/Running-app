@@ -18,3 +18,11 @@ export function formatActivityRecordDate(date: string, language: string) {
   const locale = language === LANGUAGES.english ? 'en' : 'ru-RU';
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(date));
 }
+
+export function formatActivityRecordRank(rank: number, language: string) {
+  if (language !== LANGUAGES.english) return String(rank);
+
+  const lastTwoDigits = rank % 100;
+  const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
+  return `${rank}${suffix}`;
+}

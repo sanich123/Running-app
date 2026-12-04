@@ -1,34 +1,14 @@
-import type React from 'react';
 import { screen, userEvent } from '@testing-library/react-native';
-import type * as ReactNative from 'react-native';
+import { LANGUAGES } from '@const/enums';
+import { changeLanguage } from '@R/slices/settings/settings';
+import { mockStore } from '@T/utils/mock-store';
 import { renderWithProviders } from '@T/utils/test-utils';
 import NavigationControls from './navigation-controls';
 import type { ActivityNavigationContextValue } from '../../navigation-context';
 import type { ActivityLocation } from '@S/card/types';
 
-const mockPresent = jest.fn();
-const mockDismiss = jest.fn();
 const mockReadVisibleBounds = jest.fn();
 let mockNavigation: ActivityNavigationContextValue | null = null;
-
-jest.mock('@gorhom/bottom-sheet', () => {
-  const ReactModule = jest.requireActual('react') as typeof React;
-  const { ScrollView, View } = jest.requireActual('react-native') as typeof ReactNative;
-  const BottomSheetModal = ReactModule.forwardRef<
-    { dismiss: () => void; present: () => void },
-    React.PropsWithChildren<object>
-  >(({ children }, ref) => {
-    ReactModule.useImperativeHandle(ref, () => ({ dismiss: mockDismiss, present: mockPresent }));
-    return ReactModule.createElement(View, null, children);
-  });
-  return {
-    BottomSheetBackdrop: () => null,
-    BottomSheetModal,
-    BottomSheetModalProvider: ({ children }: React.PropsWithChildren) =>
-      ReactModule.createElement(ReactModule.Fragment, null, children),
-    BottomSheetScrollView: ScrollView,
-  };
-});
 
 jest.mock('../../navigation-context', () => ({
   useActivityNavigationContext: () => mockNavigation,
@@ -73,8 +53,7 @@ describe('NavigationControls', () => {
   beforeEach(() => {
     mockNavigation = null;
     mockReadVisibleBounds.mockReset().mockResolvedValue(null);
-    mockPresent.mockClear();
-    mockDismiss.mockClear();
+    mockStore.dispatch(changeLanguage(LANGUAGES.russian));
   });
 
   it('hides the controls when there is no selected navigation route', async () => {
@@ -93,7 +72,6 @@ describe('NavigationControls', () => {
     await user.press(screen.getByTestId('download-offline-map-for-route'));
 
     expect(navigation.onToggleNavigationActive).toHaveBeenCalledTimes(1);
-    expect(mockDismiss).toHaveBeenCalledTimes(1);
     expect(navigation.onDownloadOfflineMap).toHaveBeenCalledTimes(1);
     const [bounds, center] = jest.mocked(navigation.onDownloadOfflineMap).mock.calls[0];
     expect(bounds).toEqual([
@@ -102,5 +80,52 @@ describe('NavigationControls', () => {
     ]);
     expect(center[0]).toBeCloseTo(37.65);
     expect(center[1]).toBe(55.75);
+  });
+
+  it('uses the visible viewport and shows English resume actions for an active route', async () => {
+    const navigation = createNavigation();
+    navigation.isNavigationActive = true;
+    navigation.hasNavigationStarted = true;
+    navigation.isNavigationRouteVisible = false;
+    mockNavigation = navigation;
+    mockStore.dispatch(changeLanguage(LANGUAGES.english));
+    mockReadVisibleBounds.mockResolvedValue([
+      [37.9, 55.9],
+      [37.5, 55.5],
+    ]);
+    const user = userEvent.setup();
+    await renderWithProviders(<NavigationControls />);
+
+    expect(screen.getByTestId('toggle-navigation-active')).toHaveProp(
+      'accessibilityLabel',
+      navigation.pauseNavigationLabel,
+    );
+    expect(screen.getByTestId('toggle-navigation-active').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByTestId('toggle-imported-route-visibility')).toHaveProp(
+      'accessibilityLabel',
+      navigation.showImportedRouteLabel,
+    );
+
+    await user.press(screen.getByTestId('download-offline-map-for-route'));
+
+    const [bounds, center] = jest.mocked(navigation.onDownloadOfflineMap).mock.calls[0];
+    expect(bounds).toEqual([
+      [37.9, 55.9],
+      [37.5, 55.5],
+    ]);
+    expect(center[0]).toBeCloseTo(37.65);
+    expect(center[1]).toBe(55.75);
+  });
+
+  it('shows the resume label after navigation has started and been paused', async () => {
+    const navigation = { ...createNavigation(), hasNavigationStarted: true };
+    mockNavigation = navigation;
+    mockStore.dispatch(changeLanguage(LANGUAGES.english));
+    await renderWithProviders(<NavigationControls />);
+
+    expect(screen.getByTestId('toggle-navigation-active')).toHaveProp(
+      'accessibilityLabel',
+      navigation.resumeNavigationLabel,
+    );
   });
 });

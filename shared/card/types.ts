@@ -126,6 +126,9 @@ export interface DisplayActivityMapProps {
   kilometresSplit: ActivityKilometreSplit[];
   gpsAnomalies?: ActivityGpsAnomalyResponse[];
   recordSegment?: ActivityRecordSegmentResponse | null;
+  highlightRecordSegment?: boolean;
+  highlightGpsAnomalies?: boolean;
+  focusedGpsAnomalyIndex?: number;
 }
 
 interface Likes {

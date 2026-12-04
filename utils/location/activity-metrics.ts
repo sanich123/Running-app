@@ -11,8 +11,22 @@ const MAX_TRACKING_SPEED_KMH = {
 } as const;
 
 const DEFAULT_MAX_TRACKING_SPEED_KMH = MAX_TRACKING_SPEED_KMH.run;
+export const MIN_CUSTOM_MAX_TRACKING_SPEED_KMH = 5;
+export const MAX_CUSTOM_MAX_TRACKING_SPEED_KMH = 100;
 // Let reported fix uncertainty soften the speed check without letting poor fixes hide large jumps.
 const MAX_GPS_ACCURACY_DISTANCE_ALLOWANCE_METERS = 15;
+
+export function getCustomMaxTrackingSpeedKmh(value: unknown): number | null {
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < MIN_CUSTOM_MAX_TRACKING_SPEED_KMH ||
+    value > MAX_CUSTOM_MAX_TRACKING_SPEED_KMH
+  ) {
+    return null;
+  }
+  return value;
+}
 
 export function getSpeedInMinsInKm(distance: number, time: number) {
   if (!Number.isFinite(distance) || distance <= 0 || !Number.isFinite(time) || time <= 0) {
@@ -82,7 +96,10 @@ export function isRunningActivity(sport: string) {
   return normalizedSport === 'run' || normalizedSport === 'running';
 }
 
-export function getMaxTrackingSpeedForSport(sport: string) {
+export function getMaxTrackingSpeedForSport(sport: string, customMaxTrackingSpeedKmh?: unknown) {
+  const customMaxSpeed = getCustomMaxTrackingSpeedKmh(customMaxTrackingSpeedKmh);
+  if (customMaxSpeed !== null) return customMaxSpeed;
+
   const normalizedSport = sport.trim().toLowerCase();
 
   if (isWalkingActivity(normalizedSport)) return MAX_TRACKING_SPEED_KMH.walk;

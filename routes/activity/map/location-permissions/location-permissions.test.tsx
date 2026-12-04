@@ -43,9 +43,11 @@ const baseMapContext: Omit<ActivityMapContextValue, 'locationPermissions'> = {
   mapControls: {
     mapZoomLevel: 18,
     isCenteringOnCurrentLocation: false,
+    isSatellite: false,
     onZoomIn: jest.fn(),
     onZoomOut: jest.fn(),
     onCenterOnCurrentLocation: jest.fn(),
+    onToggleMapStyle: jest.fn(),
   },
   batteryOptimization: { isActive: false, setIsNeedToRefreshPermission: jest.fn() },
 };

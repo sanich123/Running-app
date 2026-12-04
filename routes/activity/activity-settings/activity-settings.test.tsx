@@ -3,6 +3,7 @@ import * as Speech from 'expo-speech';
 import { LANGUAGES } from '@const/enums';
 import {
   addActivityReminder,
+  setCustomMaxTrackingSpeedKmh,
   setActivityReminderEnabled,
   setActivityVoiceEnabled,
   setActivityVoiceMetrics,
@@ -18,6 +19,7 @@ import { ACTIVITY_SETTINGS, ACTIVITY_VOICE_PREVIEW } from './const';
 describe('ActivitySettings', () => {
   beforeEach(() => {
     mockStore.dispatch(resetMockActivityReminders());
+    mockStore.dispatch(setCustomMaxTrackingSpeedKmh(null));
     mockStore.dispatch(setActivityVoiceEnabled(true));
     mockStore.dispatch(setActivityVoiceMetrics(['pace', 'movingTime', 'elevation']));
     mockStore.dispatch(setActivityReminderEnabled(false));
@@ -27,7 +29,9 @@ describe('ActivitySettings', () => {
     await renderWithProviders(<ActivitySettings settingsModalRef={{ current: null }} />);
 
     expect(screen.getByText(ACTIVITY_SETTINGS[LANGUAGES.russian].title)).toBeOnTheScreen();
-    expect(screen.queryByTestId('navigation-alert-distance-value')).toBeNull();
+    expect(screen.getByTestId('navigation-alert-distance-value')).toBeOnTheScreen();
+    expect(screen.getByTestId('navigation-alert-repeat-interval-value')).toBeOnTheScreen();
+    expect(screen.getByTestId('navigation-alerts-enabled')).toBeOnTheScreen();
     expect(screen.getByTestId('activity-location-info-button')).toBeOnTheScreen();
     expect(screen.getByText(ACTIVITY_SETTINGS[LANGUAGES.russian].locationTrackingInfoTitle)).toBeOnTheScreen();
     expect(screen.getByText(ACTIVITY_SETTINGS[LANGUAGES.russian].locationTrackingInfoDescription)).toBeOnTheScreen();
@@ -158,6 +162,30 @@ describe('ActivitySettings', () => {
     });
 
     expect(mockStore.getState().activitySettings.activityVoiceMetrics).toEqual(['pace', 'movingTime']);
+  });
+
+  it('accepts a valid GPS speed limit and clears invalid or empty input on submit', async () => {
+    await renderWithProviders(<ActivitySettings settingsModalRef={{ current: null }} />);
+
+    const speedLimitInput = screen.getByTestId('activity-custom-gps-speed-limit');
+    await fireEvent.changeText(speedLimitInput, '45');
+    await fireEvent(speedLimitInput, 'endEditing', { nativeEvent: { text: '45' } });
+    expect(mockStore.getState().activitySettings.customMaxTrackingSpeedKmh).toBe(45);
+    expect(screen.queryByText(ACTIVITY_SETTINGS[LANGUAGES.russian].customGpsSpeedLimitRange)).toBeNull();
+
+    await fireEvent.changeText(speedLimitInput, '101');
+    await fireEvent(speedLimitInput, 'endEditing', { nativeEvent: { text: '101' } });
+    expect(mockStore.getState().activitySettings.customMaxTrackingSpeedKmh).toBe(45);
+    expect(screen.getByText(ACTIVITY_SETTINGS[LANGUAGES.russian].customGpsSpeedLimitRange)).toBeOnTheScreen();
+
+    await fireEvent.changeText(speedLimitInput, '45x');
+    await fireEvent(speedLimitInput, 'endEditing', { nativeEvent: { text: '45x' } });
+    expect(screen.getByText(ACTIVITY_SETTINGS[LANGUAGES.russian].customGpsSpeedLimitRange)).toBeOnTheScreen();
+
+    await fireEvent.changeText(speedLimitInput, '');
+    await fireEvent(speedLimitInput, 'endEditing', { nativeEvent: { text: ' ' } });
+    expect(mockStore.getState().activitySettings.customMaxTrackingSpeedKmh).toBeNull();
+    expect(screen.queryByText(ACTIVITY_SETTINGS[LANGUAGES.russian].customGpsSpeedLimitRange)).toBeNull();
   });
 
   it('previews the selected voice', async () => {

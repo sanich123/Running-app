@@ -1,7 +1,7 @@
+import type React from 'react';
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { getCurrentPositionAsync } from 'expo-location';
 import type * as ReactNative from 'react-native';
-import { StyleSheet } from 'react-native';
 import { setInitialLocation, setLastPosition } from '@R/slices/location/location';
 import { setIsProfileFilled } from '@R/slices/settings/settings';
 import ActivityNavigationContext, { type ActivityNavigationContextValue } from '@Routes/activity/navigation-context';
@@ -15,6 +15,7 @@ import type * as MockNativeViewTools from '@T/utils/mock-native-view';
 const mockSetCamera = jest.fn();
 const mockFitBounds = jest.fn();
 const mockGetVisibleBounds = jest.fn();
+const mockSnapToIndex = jest.fn();
 const defaultNavigationContext: ActivityNavigationContextValue = {
   navigationTrackId: 'saved-route',
   navigationRoute: null,
@@ -68,6 +69,20 @@ jest.mock('@rnmapbox/maps', () => {
     UserLocation: (props: MockNativeViewProps) => createMockNativeView(props, undefined, 'mapbox-user-location'),
   };
 });
+jest.mock('@gorhom/bottom-sheet', () => {
+  const ReactModule = jest.requireActual('react') as typeof React;
+  const { View } = jest.requireActual('react-native') as typeof ReactNative;
+  const BottomSheet = ReactModule.forwardRef<{ snapToIndex: (index: number) => void }, React.PropsWithChildren<object>>(
+    ({ children }, ref) => {
+      ReactModule.useImperativeHandle(ref, () => ({ snapToIndex: mockSnapToIndex }));
+      return ReactModule.createElement(View, null, children);
+    },
+  );
+  const BottomSheetModalProvider = ({ children }: React.PropsWithChildren) =>
+    ReactModule.createElement(ReactModule.Fragment, null, children);
+
+  return { __esModule: true, default: BottomSheet, BottomSheetView: View, BottomSheetModalProvider };
+});
 jest.mock('expo-location', () => ({
   getCurrentPositionAsync: jest.fn(),
   useForegroundPermissions: () => [{ granted: true }, jest.fn()],
@@ -87,6 +102,7 @@ describe('activity recording map', () => {
   beforeEach(() => {
     mockSetCamera.mockClear();
     mockFitBounds.mockClear();
+    mockSnapToIndex.mockClear();
     mockGetVisibleBounds.mockReset();
     mockGetVisibleBounds.mockResolvedValue([
       [37.61, 55.71],
@@ -174,6 +190,28 @@ describe('activity recording map', () => {
     await waitFor(() => expect(screen.queryByTestId('current-location-loading')).not.toBeOnTheScreen());
   });
 
+  it('expands the sheet for active navigation only when expansion is allowed', async () => {
+    const onLocationReadinessChange = jest.fn();
+    const view = await renderMapWithNavigation({ isNavigationActive: false }, onLocationReadinessChange);
+    await waitFor(() => expect(mockSnapToIndex).toHaveBeenLastCalledWith(0));
+
+    mockSnapToIndex.mockClear();
+    await view.rerender(
+      <ActivityNavigationContext.Provider value={{ ...defaultNavigationContext, isNavigationActive: true }}>
+        <Map onLocationReadinessChange={onLocationReadinessChange} allowSheetExpansion />
+      </ActivityNavigationContext.Provider>,
+    );
+    await waitFor(() => expect(mockSnapToIndex).toHaveBeenLastCalledWith(1));
+
+    mockSnapToIndex.mockClear();
+    await view.rerender(
+      <ActivityNavigationContext.Provider value={{ ...defaultNavigationContext, isNavigationActive: true }}>
+        <Map onLocationReadinessChange={onLocationReadinessChange} allowSheetExpansion={false} />
+      </ActivityNavigationContext.Provider>,
+    );
+    expect(mockSnapToIndex).toHaveBeenLastCalledWith(0);
+  });
+
   it('changes the map zoom with the plus and minus controls', async () => {
     const user = userEvent.setup();
     const onLocationReadinessChange = jest.fn();
@@ -237,12 +275,9 @@ describe('activity recording map', () => {
     });
 
     expect(await screen.findByTestId('activity-map-route-navigation')).toBeOnTheScreen();
-    expect(screen.getByTestId('open-navigation-controls')).toBeOnTheScreen();
-    expect(StyleSheet.flatten(screen.getByTestId('navigation-launcher').props.style).bottom).toBe(24);
     await waitFor(() =>
       expect(mockFitBounds).toHaveBeenCalledWith([37.61, 55.71], [37.6, 55.7], [56, 56, 56, 56], 500),
     );
-    await user.press(screen.getByTestId('open-navigation-controls'));
     expect(screen.getByTestId('navigation-actions')).toBeOnTheScreen();
     await user.press(screen.getByTestId('toggle-navigation-active'));
     await user.press(screen.getByTestId('toggle-imported-route-visibility'));
@@ -276,7 +311,6 @@ describe('activity recording map', () => {
     });
 
     expect(screen.queryByTestId('activity-map-route-navigation')).toBeNull();
-    await user.press(screen.getByTestId('open-navigation-controls'));
     await user.press(screen.getByTestId('toggle-imported-route-visibility'));
     await user.press(screen.getByTestId('download-offline-map-for-route'));
 
@@ -290,6 +324,20 @@ describe('activity recording map', () => {
     expect(onDownloadOfflineMap.mock.calls[0]?.[1][1]).toBeCloseTo(55.705);
   });
 
+  it('falls back to route bounds when the map viewport is incomplete', async () => {
+    mockGetVisibleBounds.mockResolvedValueOnce([[37.6, 55.7]]);
+    const onDownloadOfflineMap = jest.fn();
+    const route = [{ coords: { latitude: 55.7, longitude: 37.6 } }, { coords: { latitude: 55.71, longitude: 37.61 } }];
+    await renderMapWithNavigation({ navigationRoute: route, onDownloadOfflineMap });
+    await userEvent.setup().press(screen.getByTestId('download-offline-map-for-route'));
+
+    await waitFor(() => expect(onDownloadOfflineMap).toHaveBeenCalledTimes(1));
+    expect(onDownloadOfflineMap.mock.calls[0]?.[0]).toEqual([
+      [37.61, 55.71],
+      [37.6, 55.7],
+    ]);
+  });
+
   it('does not offer an offline download when the selected route has fewer than two points', async () => {
     await renderMapWithNavigation({
       navigationRoute: [{ coords: { latitude: 55.7, longitude: 37.6 } }],
@@ -297,9 +345,6 @@ describe('activity recording map', () => {
       onFinishNavigation: jest.fn(),
       onDownloadOfflineMap: jest.fn(),
     });
-
-    const user = userEvent.setup();
-    await user.press(screen.getByTestId('open-navigation-controls'));
 
     expect(screen.getByTestId('toggle-imported-route-visibility')).toBeOnTheScreen();
     expect(screen.getByTestId('finish-route-navigation')).toBeOnTheScreen();

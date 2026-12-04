@@ -1,12 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, MapView, MarkerView } from '@rnmapbox/maps';
 import * as Location from 'expo-location';
+import { SymbolView } from 'expo-symbols';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Icon, Text, TextInput, useTheme } from 'react-native-paper';
+import {
+  ACTIVITY_HEADER_BUTTON_SIZE,
+  ANDROID_ACTIVITY_HEADER_BACKGROUND_COLOR,
+  ANDROID_ACTIVITY_HEADER_ICON_COLOR,
+  ANDROID_ACTIVITY_HEADER_OUTLINE_COLOR,
+  getActivityHeaderButtonStyle,
+  IOS_ACTIVITY_HEADER_BUTTON_STYLE,
+  IOS_ACTIVITY_HEADER_ICON_COLOR,
+  isActivityHeaderButtonTap,
+} from '@Routes/activity/const';
 import { ACTIVITY_ROUTE_REPLAY_MAP_STYLES } from '@S/activity-route-replay/const';
 import { errorToast } from '@S/error-toast/error-toast';
-import MapControlButton from '@S/map-control-button/map-control-button';
+import MapControlStack from '@S/map-control-stack/map-control-stack';
 import { areAddressPartsEquivalent, formatCoordinates } from '../utils';
 import type { Coordinate, GroupEventLocationPickerProps } from '../types';
 
@@ -24,7 +35,6 @@ export default function GroupEventLocationPickerContent({
   const [locationName, setLocationName] = useState<string | null>(null);
   const [isResolvingName, setIsResolvingName] = useState(false);
   const [isSatellite, setIsSatellite] = useState(false);
-  const [footerHeight, setFooterHeight] = useState(0);
   const requestId = useRef(0);
 
   useEffect(
@@ -149,37 +159,54 @@ export default function GroupEventLocationPickerContent({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={copy.eventMapCancel}
-              onPress={onDismiss}
-              style={[styles.closeButton, { backgroundColor: colors.surface }]}>
-              <Icon source="close" size={22} color={colors.onSurface} />
+              onPress={(event) => {
+                if (Platform.OS === 'ios' || isActivityHeaderButtonTap(event)) onDismiss();
+              }}
+              android_ripple={{ color: ANDROID_ACTIVITY_HEADER_OUTLINE_COLOR, radius: ACTIVITY_HEADER_BUTTON_SIZE / 2 }}
+              style={
+                Platform.OS === 'ios'
+                  ? IOS_ACTIVITY_HEADER_BUTTON_STYLE
+                  : getActivityHeaderButtonStyle(
+                      ANDROID_ACTIVITY_HEADER_BACKGROUND_COLOR,
+                      ANDROID_ACTIVITY_HEADER_OUTLINE_COLOR,
+                    )
+              }
+              testID="group-event-map-close">
+              {Platform.OS === 'ios' ? (
+                <SymbolView name="xmark" size={24} tintColor={IOS_ACTIVITY_HEADER_ICON_COLOR} weight="regular" />
+              ) : (
+                <Icon source="close" size={22} color={ANDROID_ACTIVITY_HEADER_ICON_COLOR} />
+              )}
             </Pressable>
           </View>
-          <View style={[styles.mapControls, { bottom: footerHeight + 12, right: 12 }]}>
-            <MapControlButton
-              accessibilityLabel={isSatellite ? copy.eventMapStyleStreet : copy.eventMapStyleSatellite}
-              androidIcon="layers-outline"
-              iosSymbol="square.3.layers.3d"
-              onPress={() => setIsSatellite((current) => !current)}
-              selected={isSatellite}
-              testID="group-event-map-style"
-            />
-            <MapControlButton
-              accessibilityLabel={copy.eventMapZoomIn}
-              androidIcon="plus"
-              iosSymbol="plus"
-              onPress={() => void zoomMapBy(1)}
-              testID="group-event-map-zoom-in"
-            />
-            <MapControlButton
-              accessibilityLabel={copy.eventMapZoomOut}
-              androidIcon="minus"
-              iosSymbol="minus"
-              onPress={() => void zoomMapBy(-1)}
-              testID="group-event-map-zoom-out"
-            />
-          </View>
+          <MapControlStack
+            testID="group-event-map-controls"
+            actions={[
+              {
+                accessibilityLabel: isSatellite ? copy.eventMapStyleStreet : copy.eventMapStyleSatellite,
+                androidIcon: 'layers-outline',
+                iosSymbol: 'square.3.layers.3d',
+                onPress: () => setIsSatellite((current) => !current),
+                selected: isSatellite,
+                testID: 'group-event-map-style',
+              },
+              {
+                accessibilityLabel: copy.eventMapZoomIn,
+                androidIcon: 'plus',
+                iosSymbol: 'plus',
+                onPress: () => void zoomMapBy(1),
+                testID: 'group-event-map-zoom-in',
+              },
+              {
+                accessibilityLabel: copy.eventMapZoomOut,
+                androidIcon: 'minus',
+                iosSymbol: 'minus',
+                onPress: () => void zoomMapBy(-1),
+                testID: 'group-event-map-zoom-out',
+              },
+            ]}
+          />
           <View
-            onLayout={({ nativeEvent }) => setFooterHeight(nativeEvent.layout.height)}
             style={[styles.footer, { backgroundColor: colors.surface, paddingBottom: Math.max(insets.bottom, 12) }]}>
             {isResolvingName ? <Text variant="bodySmall">{copy.eventMapResolving}</Text> : null}
             <TextInput
@@ -209,15 +236,6 @@ export default function GroupEventLocationPickerContent({
 const styles = StyleSheet.create({
   page: { flex: 1 },
   header: { left: 12, position: 'absolute' },
-  mapControls: { gap: 8, position: 'absolute' },
-  closeButton: {
-    alignItems: 'center',
-    borderRadius: 24,
-    elevation: 3,
-    height: 44,
-    justifyContent: 'center',
-    width: 44,
-  },
   marker: { alignItems: 'center', gap: 1 },
   markerLabel: {
     borderRadius: 8,

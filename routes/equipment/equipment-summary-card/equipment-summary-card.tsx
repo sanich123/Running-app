@@ -1,5 +1,6 @@
+import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { StyleSheet, View } from 'react-native';
-import { Button, Divider, Icon, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { Button, Divider, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { EQUIPMENT_COPY } from '../const';
 import { formatEquipmentDistance, getEquipmentDisplayName } from '../utils';
 import type { EquipmentSummaryCardProps } from './types';
@@ -29,7 +30,11 @@ export default function EquipmentSummaryCard({
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}>
       <View style={styles.header}>
         <View style={[styles.iconBox, { backgroundColor: colors.surfaceVariant }]}>
-          <Icon source={equipment.type === 'bike' ? 'bike' : 'shoe-sneaker'} size={24} color={colors.primary} />
+          <MaterialDesignIcons
+            name={equipment.type === 'bike' ? 'bike' : 'shoe-sneaker'}
+            size={24}
+            color={colors.primary}
+          />
         </View>
         <View style={styles.titleContent}>
           <Text variant="titleLarge" numberOfLines={1}>

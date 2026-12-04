@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import { LANGUAGES, ROUTES } from '@const/enums';
 import { runichApi } from '@R/runich-api/runich-api';
 import { changeLanguage } from '@R/slices/settings/settings';
+import { EQUIPMENT_COPY } from '@Routes/equipment/const';
 import { BASE_URL } from '@T/utils/handlers';
 import { mockStore, setMockUserId } from '@T/utils/mock-store';
 import { server } from '@T/utils/server';
@@ -12,7 +13,9 @@ import EquipmentDetailPage from './equipment-detail-page';
 const mockPush = jest.fn();
 let mockEquipmentId = 'gear-1';
 jest.mock('expo-router', () => ({
-  Stack: { Screen: () => null },
+  ...require('@T/utils/expo-router-toolbar-mock').createExpoRouterToolbarMock({
+    menuTestIds: { ellipsis: 'equipment-actions-menu-trigger' },
+  }),
   useRouter: () => ({ push: mockPush }),
   useLocalSearchParams: () => ({ id: mockEquipmentId }),
 }));
@@ -96,13 +99,14 @@ describe('EquipmentDetailPage', () => {
     await renderWithProviders(<EquipmentDetailPage />);
     await screen.findByText('ASICS Novablast');
 
-    await fireEvent.press(screen.getByTestId('equipment-retire-button'));
-    expect(await screen.findByText('Списать экипировку?')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('equipment-actions-menu-trigger'));
+    await fireEvent.press(await screen.findByText(EQUIPMENT_COPY.russian.retire));
+    expect(await screen.findByText(EQUIPMENT_COPY.russian.retireConfirmTitle)).toBeOnTheScreen();
     expect(updateBody).toBeUndefined();
     await fireEvent.press(screen.getByTestId('confirm-dialog-confirm-button'));
 
     await waitFor(() => expect(updateBody).toEqual({ isRetired: true }));
-    expect(await screen.findByText('Списано')).toBeOnTheScreen();
+    expect(await screen.findByText(EQUIPMENT_COPY.russian.retired)).toBeOnTheScreen();
   });
 
   it('restores retired gear directly when the user chooses the restore action', async () => {
@@ -121,9 +125,11 @@ describe('EquipmentDetailPage', () => {
     );
     await renderWithProviders(<EquipmentDetailPage />);
 
-    await fireEvent.press(await screen.findByText('Вернуть в использование'));
+    await screen.findByText('ASICS Novablast');
+    await fireEvent.press(screen.getByTestId('equipment-actions-menu-trigger'));
+    await fireEvent.press(await screen.findByText(EQUIPMENT_COPY.russian.restore));
     await waitFor(() => expect(updateBody).toEqual({ isRetired: false }));
-    expect(await screen.findByText('С экипировкой пока не связано ни одной тренировки.')).toBeOnTheScreen();
+    expect(await screen.findByText(EQUIPMENT_COPY.russian.noHistory)).toBeOnTheScreen();
   });
 
   it('opens the edit form for the selected equipment', async () => {
@@ -135,7 +141,8 @@ describe('EquipmentDetailPage', () => {
     );
     await renderWithProviders(<EquipmentDetailPage />);
     await screen.findByText('ASICS Novablast');
-    await fireEvent.press(screen.getByTestId('equipment-edit-button'));
+    await fireEvent.press(screen.getByTestId('equipment-actions-menu-trigger'));
+    await fireEvent.press(await screen.findByText(EQUIPMENT_COPY.russian.edit));
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: `/${ROUTES.equipment}/${ROUTES.newEquipment}`,

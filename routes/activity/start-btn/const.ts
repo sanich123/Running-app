@@ -5,9 +5,13 @@ export const STOP_ICON = 'stopIcon';
 
 export const ACTIVITY_START_BTN = {
   [LANGUAGES.english]: {
-    start: 'START',
+    start: 'Start',
+    pause: 'Pause',
+    finish: 'Finish',
   },
   [LANGUAGES.russian]: {
-    start: 'СТАРТ',
+    start: 'Старт',
+    pause: 'Пауза',
+    finish: 'Завершить',
   },
 } as const;

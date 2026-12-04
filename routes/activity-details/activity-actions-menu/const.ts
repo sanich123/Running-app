@@ -7,6 +7,7 @@ export const ACTIVITY_ACTIONS_MENU = {
     downloadGpx: 'Download track as GPX',
     downloadFit: 'Download track as FIT',
     navigate: 'Navigate this route',
+    recordMap: 'Show record on map',
     defaultTrackName: 'Runich activity',
     sharingUnavailable: 'File sharing is unavailable on this device',
     trackExportFailed: 'Could not export activity route',
@@ -20,6 +21,7 @@ export const ACTIVITY_ACTIONS_MENU = {
     downloadGpx: 'Скачать трек в GPX',
     downloadFit: 'Скачать трек в FIT',
     navigate: 'Навигация по треку',
+    recordMap: 'Показать рекорд на карте',
     defaultTrackName: 'Активность Runich',
     sharingUnavailable: 'На этом устройстве нельзя поделиться файлом',
     trackExportFailed: 'Не удалось выгрузить маршрут активности',
@@ -37,6 +39,7 @@ export const ACTIVITY_ACTIONS_MENU_TEST_IDS = {
   downloadGpx: 'activity-actions-menu-download-gpx',
   downloadFit: 'activity-actions-menu-download-fit',
   navigate: 'activity-actions-menu-navigate',
+  recordMap: 'activity-actions-menu-record-map',
 } as const;
 
 export const ACTIVITY_DELETE_CONFIRMATION = {

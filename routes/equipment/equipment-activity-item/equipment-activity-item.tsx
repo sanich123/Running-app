@@ -1,3 +1,4 @@
+import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { useRouter } from 'expo-router';
 import { List, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
@@ -20,7 +21,12 @@ export default function EquipmentActivityItem({ activity }: { activity: Equipmen
       titleNumberOfLines={1}
       description={`${activityDate} · ${formatEquipmentDistance(activity.distance, language)} ${copy.distanceUnit}`}
       left={(props) => (
-        <List.Icon {...props} icon={activity.sport === 'bike' || activity.sport === 'ride' ? 'bike' : 'shoe-sneaker'} />
+        <MaterialDesignIcons
+          name={activity.sport === 'bike' || activity.sport === 'ride' ? 'bike' : 'shoe-sneaker'}
+          size={24}
+          color={props.color}
+          style={props.style}
+        />
       )}
       right={(props) => <List.Icon {...props} icon="chevron-right" />}
       onPress={() => push({ pathname: `/${ROUTES.activity}/[id]`, params: { id: activity.id } })}

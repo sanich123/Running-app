@@ -1,16 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useAppSelector } from '@R/typed-hooks';
 import ConfirmDialog from '@S/confirm-dialog/confirm-dialog';
-import {
-  ACTIVITY_ROUTE_REPLAY_INITIAL_CONTROLS_HEIGHT,
-  ACTIVITY_ROUTE_REPLAY_MAP_CONTROLS_GAP,
-  ACTIVITY_ROUTE_REPLAY_TEXT,
-  getActivityRouteReplayControlsBottomInset,
-} from './const';
+import { ACTIVITY_ROUTE_REPLAY_TEXT, getActivityRouteReplayControlsBottomInset } from './const';
 import Controls from './controls/controls';
 import EmptyState from './empty-state/empty-state';
 import ReplayMap from './map/replay-map/replay-map';
@@ -28,7 +23,6 @@ export default function ActivityRouteReplay(props: ActivityRouteReplayProps) {
   const { onVideoExportStateChange } = props;
   const { language } = useAppSelector(({ settings }) => settings);
   const { bottom: safeAreaBottomInset } = useSafeAreaInsets();
-  const [replayControlsHeight, setReplayControlsHeight] = useState(ACTIVITY_ROUTE_REPLAY_INITIAL_CONTROLS_HEIGHT);
   const activityMapRef = useRef<ReplayMapHandle>(null);
   const route = useRouteData(props);
   const playback = useRoutePlayback(route.timeline, activityMapRef);
@@ -36,7 +30,6 @@ export default function ActivityRouteReplay(props: ActivityRouteReplayProps) {
   const copy = ACTIVITY_ROUTE_REPLAY_TEXT[language];
   const videoExport = useVideoExport({ playback, copy, workoutDate: props.workoutDate });
   const controlsBottomInset = getActivityRouteReplayControlsBottomInset(safeAreaBottomInset);
-  const controlsBottomOffset = replayControlsHeight + controlsBottomInset + ACTIVITY_ROUTE_REPLAY_MAP_CONTROLS_GAP;
 
   useEffect(() => {
     onVideoExportStateChange?.(videoExport.isExporting);
@@ -115,7 +108,6 @@ export default function ActivityRouteReplay(props: ActivityRouteReplayProps) {
                 onSetPlaybackDuration={playback.setPlaybackDuration}
                 canZoomIn={mapControls.canZoomIn}
                 canZoomOut={mapControls.canZoomOut}
-                bottomOffset={controlsBottomOffset}
               />
               <Controls
                 progress={playback.progress}
@@ -133,7 +125,6 @@ export default function ActivityRouteReplay(props: ActivityRouteReplayProps) {
                 onSeekStart={playback.startSeeking}
                 onSeek={playback.seekToProgress}
                 onSeekEnd={playback.finishSeeking}
-                onControlsLayout={setReplayControlsHeight}
                 bottomInset={controlsBottomInset}
               />
             </>

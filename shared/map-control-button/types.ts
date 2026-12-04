@@ -14,4 +14,6 @@ export interface MapControlButtonProps {
   loadingTestID?: string;
   selected?: boolean;
   androidAppearance?: 'theme' | 'light';
+  buttonSize?: number;
+  iconSize?: number;
 }

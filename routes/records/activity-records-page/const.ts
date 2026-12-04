@@ -16,6 +16,7 @@ export const ACTIVITY_RECORD_CATEGORIES: ActivityRecordCategory[] = [
 
 export const ACTIVITY_STANDARD_RECORD_CATEGORIES = ACTIVITY_RECORD_CATEGORIES.slice(0, 6);
 export const ACTIVITY_ULTRA_RECORD_CATEGORIES = ACTIVITY_RECORD_CATEGORIES.slice(6);
+export const ACTIVITY_RECORD_PODIUM_COLORS = ['#f6c453', '#c0c7d1', '#cd7f32'];
 
 export const ACTIVITY_RECORDS_COPY = {
   [LANGUAGES.english]: {
@@ -27,6 +28,9 @@ export const ACTIVITY_RECORDS_COPY = {
     empty: 'No activities for this distance yet.',
     showExcluded: 'Show excluded activities',
     hideExcluded: 'Hide excluded activities',
+    recordActions: 'Record list actions',
+    activityActions: 'Activity record actions',
+    place: '{rank} place',
     restore: 'Restore activity to records',
     exclude: 'Remove activity from all records',
     excludedTitle: 'Excluded activities',
@@ -41,6 +45,9 @@ export const ACTIVITY_RECORDS_COPY = {
     empty: 'Пока нет тренировок на эту дистанцию.',
     showExcluded: 'Показать исключённые тренировки',
     hideExcluded: 'Скрыть исключённые тренировки',
+    recordActions: 'Действия со списком рекордов',
+    activityActions: 'Действия с тренировкой',
+    place: '{rank}-е место',
     restore: 'Вернуть тренировку в рекорды',
     exclude: 'Убрать тренировку из всех рекордов',
     excludedTitle: 'Исключённые тренировки',

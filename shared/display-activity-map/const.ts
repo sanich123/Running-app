@@ -28,12 +28,22 @@ export const DISPLAY_ACTIVITY_MAP_STYLES = {
   map: 'mapbox://styles/mapbox/standard',
 } as const;
 export const DISPLAY_ACTIVITY_MAP_SPEED_COLORS = ['#22c55e', '#facc15', '#ef4444'] as const;
+export const DISPLAY_ACTIVITY_MAP_RECORD_SEGMENT_COLOR = '#009fe3';
+export const DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_COLOR = '#e53935';
+export const DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_HIGHLIGHT_COLOR = '#ff2d95';
+export const DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR = '#17191c';
 export const DISPLAY_ACTIVITY_MAP_INITIAL_ZOOM = 14;
 export const DISPLAY_ACTIVITY_MAP_MIN_ZOOM = 3;
 export const DISPLAY_ACTIVITY_MAP_MAX_ZOOM = 20;
 export const DISPLAY_ACTIVITY_MAP_CAMERA_PADDING = {
   paddingTop: 84,
   paddingBottom: 104,
+  paddingLeft: 24,
+  paddingRight: 88,
+} as const;
+export const DISPLAY_ACTIVITY_MAP_FOCUS_PADDING = {
+  paddingTop: 196,
+  paddingBottom: 260,
   paddingLeft: 24,
   paddingRight: 88,
 } as const;

@@ -44,22 +44,18 @@ export default function NavigationInstructionBanner() {
 const styles = StyleSheet.create({
   banner: {
     alignItems: 'center',
+    alignSelf: 'stretch',
     borderRadius: 16,
     borderWidth: StyleSheet.hairlineWidth,
     elevation: 5,
     flexDirection: 'row',
     gap: 12,
-    left: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    position: 'absolute',
-    right: 12,
     shadowColor: '#000',
     shadowOffset: { height: 3, width: 0 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
-    top: 12,
-    zIndex: 2,
   },
   direction: {
     alignItems: 'center',

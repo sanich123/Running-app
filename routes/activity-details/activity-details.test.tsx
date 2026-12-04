@@ -17,7 +17,6 @@ import { REPORT_CONTENT_COPY } from '../../shared/moderation/report-content-dial
 import ActivityActionsMenu from './activity-actions-menu/activity-actions-menu';
 import { ACTIVITY_ACTIONS_MENU, ACTIVITY_DELETE_CONFIRMATION } from './activity-actions-menu/const';
 import ActivityDetails from './activity-details';
-import { ACTIVITY_RECORD_MAP_COPY } from './const';
 
 const mockHeaderRight: { current?: () => ReactNode } = {};
 const mockPush = jest.fn();
@@ -97,10 +96,7 @@ describe('ActivityDetails', () => {
     mockSearchParams.recordCategory = '1k';
     await renderWithProviders(<ActivityDetails />);
 
-    const recordMapLink = await screen.findByTestId('activity-record-map-link');
-    expect(screen.getByText(ACTIVITY_RECORD_MAP_COPY[LANGUAGES.russian].title)).toBeOnTheScreen();
-    expect(screen.getByText(ACTIVITY_RECORD_MAP_COPY[LANGUAGES.russian].description)).toBeOnTheScreen();
-    await userEvent.press(recordMapLink);
+    await userEvent.press(await screen.findByText(ACTIVITY_ACTIONS_MENU[LANGUAGES.russian].recordMap));
 
     expect(mockPush).toHaveBeenCalledWith(`/${ROUTES.map}/${MOCK_SERVER_IDS.activityId}?recordCategory=1k`);
   });

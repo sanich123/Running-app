@@ -3,4 +3,6 @@ export interface MetricsItemProps {
   title: string;
   metric: string;
   isCentral: boolean;
+  titleColor?: string;
+  metricColor?: string;
 }

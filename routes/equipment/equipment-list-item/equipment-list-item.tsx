@@ -1,3 +1,4 @@
+import { MaterialDesignIcons } from '@react-native-vector-icons/material-design-icons/static';
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
@@ -27,7 +28,7 @@ export default function EquipmentListItem({ item }: { item: EquipmentResponse })
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}>
       <View style={styles.row}>
         <View style={[styles.iconBox, { backgroundColor: colors.surfaceVariant }]}>
-          <Icon source={item.type === 'bike' ? 'bike' : 'shoe-sneaker'} size={22} color={colors.primary} />
+          <MaterialDesignIcons name={item.type === 'bike' ? 'bike' : 'shoe-sneaker'} size={22} color={colors.primary} />
         </View>
         <View style={styles.content}>
           <Text variant="titleMedium" numberOfLines={1}>

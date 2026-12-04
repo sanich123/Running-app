@@ -7,6 +7,15 @@ export interface MapboxWebProps {
   routeSegmentColors?: string[];
   anomalyCoordinates?: number[][][];
   recordCoordinates?: number[][];
+  highlightRecordSegment?: boolean;
+  highlightGpsAnomalies?: boolean;
+  focusedGpsAnomalyIndex?: number;
+  fitBoundsPadding?: {
+    paddingTop: number;
+    paddingBottom: number;
+    paddingLeft: number;
+    paddingRight: number;
+  };
   kilometresSplit: ActivityKilometreSplit[];
   kilometreUnit?: string;
   showPlaybackMarker?: boolean;

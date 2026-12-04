@@ -125,7 +125,10 @@ export function saveMetricsToStoreTaskManager(
     previousPosition?.coords.accuracy,
     currentPosition.coords.accuracy,
   );
-  const maxSpeedInKmPerHour = getMaxTrackingSpeedForSport(sport);
+  const maxSpeedInKmPerHour = getMaxTrackingSpeedForSport(
+    sport,
+    store.getState().activitySettings.customMaxTrackingSpeedKmh,
+  );
 
   if (minimumPlausibleSpeedInKmPerHour > maxSpeedInKmPerHour) {
     store.dispatch(setTooMuchSpeedDetails({ speed: speedInKmPerHour, timestamp: currentPosition.timestamp }));

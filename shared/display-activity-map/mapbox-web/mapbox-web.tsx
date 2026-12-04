@@ -6,7 +6,13 @@ import {
   ACTIVITY_ROUTE_REPLAY_TERRAIN_EXAGGERATION,
   ACTIVITY_ROUTE_REPLAY_TERRAIN_SOURCE_URL,
 } from '@S/activity-route-replay/const';
-import { DISPLAY_ACTIVITY_MAP_CAMERA_PADDING } from '../const';
+import {
+  DISPLAY_ACTIVITY_MAP_CAMERA_PADDING,
+  DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_COLOR,
+  DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_HIGHLIGHT_COLOR,
+  DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR,
+  DISPLAY_ACTIVITY_MAP_RECORD_SEGMENT_COLOR,
+} from '../const';
 import {
   EMPTY_MAPBOX_LINE_COORDINATES,
   EMPTY_MAPBOX_LINE_SEGMENTS,
@@ -27,6 +33,10 @@ export default function MapboxWeb({
   routeSegmentColors,
   anomalyCoordinates = EMPTY_MAPBOX_LINE_SEGMENTS,
   recordCoordinates = EMPTY_MAPBOX_LINE_COORDINATES,
+  highlightRecordSegment = false,
+  highlightGpsAnomalies = false,
+  focusedGpsAnomalyIndex = 0,
+  fitBoundsPadding = DISPLAY_ACTIVITY_MAP_CAMERA_PADDING,
   kilometresSplit,
   kilometreUnit = 'km',
   showPlaybackMarker = false,
@@ -116,10 +126,10 @@ export default function MapboxWeb({
       boxZoom: true,
       fitBoundsOptions: {
         padding: {
-          top: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingTop,
-          bottom: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingBottom,
-          left: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingLeft,
-          right: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingRight,
+          top: fitBoundsPadding.paddingTop,
+          bottom: fitBoundsPadding.paddingBottom,
+          left: fitBoundsPadding.paddingLeft,
+          right: fitBoundsPadding.paddingRight,
         },
       },
     });
@@ -243,8 +253,34 @@ export default function MapboxWeb({
           type: 'line',
           source: 'activity-gps-anomalies',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#e53935', 'line-width': 7, 'line-dasharray': [1.5, 1] },
+          paint: { 'line-color': DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_COLOR, 'line-width': 7, 'line-dasharray': [1.5, 1] },
         });
+        if (highlightGpsAnomalies) {
+          const selectedSegmentFilter: ['==', ['id'], number] = ['==', ['id'], focusedGpsAnomalyIndex];
+          mapboxMap.addLayer({
+            id: 'activity-focused-gps-anomaly-outline',
+            type: 'line',
+            source: 'activity-gps-anomalies',
+            filter: selectedSegmentFilter,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR,
+              'line-width': 13,
+              'line-dasharray': [1.5, 1],
+            },
+          });
+          mapboxMap.addLayer({
+            id: 'activity-focused-gps-anomaly-line',
+            type: 'line',
+            source: 'activity-gps-anomalies',
+            filter: selectedSegmentFilter,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_HIGHLIGHT_COLOR,
+              'line-width': 9,
+            },
+          });
+        }
       }
 
       if (recordCoordinates.length > 1) {
@@ -257,11 +293,24 @@ export default function MapboxWeb({
           },
         });
         mapboxMap.addLayer({
+          id: 'activity-record-segment-outline',
+          type: 'line',
+          source: 'activity-record-segment',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR,
+            'line-width': highlightRecordSegment ? 13 : 7,
+          },
+        });
+        mapboxMap.addLayer({
           id: 'activity-record-segment-line',
           type: 'line',
           source: 'activity-record-segment',
           layout: { 'line-join': 'round', 'line-cap': 'round' },
-          paint: { 'line-color': '#ffd740', 'line-width': 9 },
+          paint: {
+            'line-color': DISPLAY_ACTIVITY_MAP_RECORD_SEGMENT_COLOR,
+            'line-width': highlightRecordSegment ? 8 : 4,
+          },
         });
       }
 
@@ -372,6 +421,7 @@ export default function MapboxWeb({
   }, [
     mapboxStylesLoaded,
     boundBox,
+    fitBoundsPadding,
     colors.onSurface,
     colors.outlineVariant,
     colors.primary,
@@ -392,6 +442,9 @@ export default function MapboxWeb({
     routeFeatures,
     routeSpeedGradient,
     recordCoordinates,
+    focusedGpsAnomalyIndex,
+    highlightRecordSegment,
+    highlightGpsAnomalies,
     safeAreaBottomInset,
     showPlaybackMarker,
   ]);

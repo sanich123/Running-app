@@ -1,7 +1,7 @@
 import type { VideoPlayer } from 'expo-video';
 
-export const ACTIVITY_MEDIA_ASPECT_RATIO = 5 / 3;
-export const ACTIVITY_MEDIA_HEIGHT_RATIO = 0.65;
+export const ACTIVITY_MEDIA_ASPECT_RATIO = 20 / 13;
+export const ACTIVITY_MEDIA_HEIGHT_RATIO = 13 / 20;
 export const ACTIVITY_MEDIA_MIN_HEIGHT = 220;
 export const ACTIVITY_MEDIA_MAX_HEIGHT = 380;
 

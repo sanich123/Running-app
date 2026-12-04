@@ -1,6 +1,6 @@
+import type { ReactNode } from 'react';
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native';
 import * as Speech from 'expo-speech';
-import { StyleSheet } from 'react-native';
 import { LANGUAGES, STATUSES } from '@const/enums';
 import {
   setNavigationAlertRepeatIntervalMinutes,
@@ -22,7 +22,6 @@ import * as backgroundLocation from '@U/location/expo-task-manager/background-lo
 import { createLocationJournal } from '@U/location/location-journal';
 import Activity from './activity';
 import { ACTIVITY_TRACKING_ERROR_COPY } from './const';
-import { ACTIVITY_SHOW_MAP_TEST_ID } from './show-map-btn/const';
 
 jest.mock('expo-router', () => ({
   ...require('@T/utils/expo-router-toolbar-mock').createExpoRouterToolbarMock(),
@@ -45,17 +44,22 @@ jest.mock('@Routes/activity/map/map', () => ({
   __esModule: true,
   default: function ActivityMapMock({
     onLocationReadinessChange,
+    children,
   }: {
     onLocationReadinessChange: (value: boolean) => void;
+    children?: (isSheetExpanded: boolean) => { content: ReactNode; footer: ReactNode };
   }) {
     const React = require('react');
     const { Pressable, View, Text } = require('react-native');
     const ActivityNavigationContext = require('./navigation-context').default;
     const navigation = React.useContext(ActivityNavigationContext);
+    const sheetContent = children?.(false);
     React.useEffect(() => onLocationReadinessChange(true), [onLocationReadinessChange]);
     return (
       <View testID="activity-map">
         <Text>map</Text>
+        {sheetContent?.content}
+        {sheetContent?.footer}
         <Pressable testID="activity-start-navigation" onPress={() => navigation?.onToggleNavigationActive()} />
         <Pressable
           testID="activity-open-offline-map-download"
@@ -144,7 +148,6 @@ describe('Activity', () => {
     expect(screen.getByTestId('activity-sport-picker')).toBeOnTheScreen();
     expect(screen.queryByTestId('activity-metrics')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('activity-pause')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId(ACTIVITY_SHOW_MAP_TEST_ID)).not.toBeOnTheScreen();
     expect(await screen.findByTestId('activity-start-ready')).toBeOnTheScreen();
   });
 
@@ -161,7 +164,6 @@ describe('Activity', () => {
 
     expect(screen.getByTestId('activity-metrics')).toBeOnTheScreen();
     expect(screen.getByTestId('activity-start-ready')).toBeOnTheScreen();
-    expect(screen.getByTestId(ACTIVITY_SHOW_MAP_TEST_ID)).toBeOnTheScreen();
     expect(screen.queryByTestId('choose-activity-sport')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('activity-sport-picker')).not.toBeOnTheScreen();
     if (shouldShowPause) {
@@ -171,21 +173,12 @@ describe('Activity', () => {
     }
   });
 
-  it('keeps the map mounted when it is hidden during an active activity', async () => {
-    const user = userEvent.setup();
+  it('keeps the map mounted alongside recording metrics during an active activity', async () => {
     mockStore.dispatch(setActivityStatus(STATUSES.started));
     await renderWithProviders(<Activity />);
 
     expect(screen.getByTestId('activity-map')).toBeOnTheScreen();
     expect(screen.getByTestId('activity-metrics')).toBeOnTheScreen();
-    expect(screen.getByTestId('activity-map-layer').props.pointerEvents).toBe('auto');
-
-    await user.press(screen.getByTestId(ACTIVITY_SHOW_MAP_TEST_ID));
-
-    const hiddenMapLayer = screen.getByTestId('activity-map-layer');
-    expect(hiddenMapLayer.props.pointerEvents).toBe('none');
-    expect(StyleSheet.flatten(hiddenMapLayer.props.style)).toEqual(expect.objectContaining({ opacity: 0 }));
-    expect(screen.getByTestId('activity-map')).toBeOnTheScreen();
   });
 
   it('opens the offline map downloader from the route map controls', async () => {

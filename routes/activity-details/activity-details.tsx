@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import { Platform, View, StyleSheet } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, List, useTheme } from 'react-native-paper';
+import { ActivityIndicator, useTheme } from 'react-native-paper';
 import { MAX_MOBILE_WIDTH } from '@const/const';
 import { LABELS, ROUTES } from '@const/enums';
 import { useGetActivityByActivityIdQuery } from '@R/services/activity/activity';
@@ -19,7 +19,7 @@ import { ACTIVITY_ACTIONS_MENU } from './activity-actions-menu/const';
 import useDeleteActivityAction from './activity-actions-menu/delete-activity-button/use-delete-activity-action';
 import useEditActivityAction from './activity-actions-menu/edit-activity-button/use-edit-activity-action';
 import ActivityEquipmentCard from './activity-equipment-card/activity-equipment-card';
-import { ACTIVITY_RECORD_MAP_COPY, LazyUsersSettingsIcons } from './const';
+import { LazyUsersSettingsIcons } from './const';
 import KilometreSplitTable from './kilometre-split-table/kilometre-split-table';
 import Metrics from './metrics/metrics';
 
@@ -50,7 +50,6 @@ export default function ActivityDetails() {
   const editActivityAction = useEditActivityAction(activity);
   const deleteActivityAction = useDeleteActivityAction(activity);
   const menuText = ACTIVITY_ACTIONS_MENU[language];
-  const recordMapCopy = ACTIVITY_RECORD_MAP_COPY[language];
 
   return (
     <>
@@ -58,7 +57,9 @@ export default function ActivityDetails() {
         options={{
           headerRight: () => {
             if (activity) {
-              return Platform.OS === 'ios' ? null : <ActivityActionsMenu activity={activity} />;
+              return Platform.OS === 'ios' ? null : (
+                <ActivityActionsMenu activity={activity} recordCategory={selectedRecordCategory} />
+              );
             }
 
             return (
@@ -76,24 +77,52 @@ export default function ActivityDetails() {
                 icon="ellipsis"
                 accessibilityLabel={menuText.accessibilityLabel}
                 tintColor={colors.onSurface}>
-                {isActivityOwner ? (
-                  [
-                    <Stack.Toolbar.MenuAction key="edit" icon="pencil" onPress={editActivityAction}>
-                      {menuText.edit}
-                    </Stack.Toolbar.MenuAction>,
-                    <Stack.Toolbar.MenuAction
-                      key="delete"
-                      icon="trash"
-                      destructive
-                      onPress={deleteActivityAction.onPress}>
-                      {menuText.delete}
-                    </Stack.Toolbar.MenuAction>,
-                  ]
-                ) : (
-                  <Stack.Toolbar.MenuAction icon="flag" onPress={() => setIsReportVisible(true)}>
-                    {menuText.report}
-                  </Stack.Toolbar.MenuAction>
-                )}
+                {isActivityOwner
+                  ? [
+                      ...(selectedRecordCategory
+                        ? [
+                            <Stack.Toolbar.MenuAction
+                              key="record-map"
+                              icon="map"
+                              onPress={() =>
+                                push(
+                                  `/${ROUTES.map}/${activity.id}?recordCategory=${encodeURIComponent(selectedRecordCategory)}` as never,
+                                )
+                              }>
+                              {menuText.recordMap}
+                            </Stack.Toolbar.MenuAction>,
+                          ]
+                        : []),
+                      <Stack.Toolbar.MenuAction key="edit" icon="pencil" onPress={editActivityAction}>
+                        {menuText.edit}
+                      </Stack.Toolbar.MenuAction>,
+                      <Stack.Toolbar.MenuAction
+                        key="delete"
+                        icon="trash"
+                        destructive
+                        onPress={deleteActivityAction.onPress}>
+                        {menuText.delete}
+                      </Stack.Toolbar.MenuAction>,
+                    ]
+                  : [
+                      ...(selectedRecordCategory
+                        ? [
+                            <Stack.Toolbar.MenuAction
+                              key="record-map"
+                              icon="map"
+                              onPress={() =>
+                                push(
+                                  `/${ROUTES.map}/${activity.id}?recordCategory=${encodeURIComponent(selectedRecordCategory)}` as never,
+                                )
+                              }>
+                              {menuText.recordMap}
+                            </Stack.Toolbar.MenuAction>,
+                          ]
+                        : []),
+                      <Stack.Toolbar.MenuAction key="report" icon="flag" onPress={() => setIsReportVisible(true)}>
+                        {menuText.report}
+                      </Stack.Toolbar.MenuAction>,
+                    ]}
               </Stack.Toolbar.Menu>
             ) : (
               <Stack.Toolbar.Button
@@ -149,21 +178,6 @@ export default function ActivityDetails() {
             <ActivityIndicator size="large" testID="homeActivityIndicator" />
           ) : isSuccess && activity ? (
             <>
-              {selectedRecordCategory ? (
-                <List.Item
-                  testID="activity-record-map-link"
-                  title={recordMapCopy.title}
-                  description={recordMapCopy.description}
-                  left={(props) => <List.Icon {...props} icon="trophy-outline" />}
-                  right={(props) => <List.Icon {...props} icon="chevron-right" />}
-                  onPress={() =>
-                    push(
-                      `/${ROUTES.map}/${activity.id}?recordCategory=${encodeURIComponent(selectedRecordCategory)}` as never,
-                    )
-                  }
-                  style={[styles.splitsCard, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}
-                />
-              ) : null}
               <Card
                 isFullView
                 isShowDescription={!!activity.description}
