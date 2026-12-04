@@ -1,0 +1,43 @@
+diff --git a/lib/commonjs/components/Menu/Menu.js b/lib/commonjs/components/Menu/Menu.js
+index dea22ecd5960f77463b27196ec1d2fb892f44d50..a20e21de9650cdd151c633b6365c32204bf0fca9 100644
+--- a/lib/commonjs/components/Menu/Menu.js
++++ b/lib/commonjs/components/Menu/Menu.js
+@@ -36,7 +36,9 @@ const focusFirstDOMNode = el => {
+       var _el$querySelector;
+       (_el$querySelector = el.querySelector(
+       // This is a rough list of selectors that can be focused
+-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')) === null || _el$querySelector === void 0 || _el$querySelector.focus();
++      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')) === null || _el$querySelector === void 0 || _el$querySelector.focus({
++        preventScroll: true
++      });
+     }
+   }
+ };
+diff --git a/lib/module/components/Menu/Menu.js b/lib/module/components/Menu/Menu.js
+index f0c9330d3809654b404bf2f65950905667935ac4..6133c829b297f3e7d572f6813d7d0090010b1d73 100644
+--- a/lib/module/components/Menu/Menu.js
++++ b/lib/module/components/Menu/Menu.js
+@@ -28,7 +28,9 @@ const focusFirstDOMNode = el => {
+       var _el$querySelector;
+       (_el$querySelector = el.querySelector(
+       // This is a rough list of selectors that can be focused
+-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')) === null || _el$querySelector === void 0 || _el$querySelector.focus();
++      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')) === null || _el$querySelector === void 0 || _el$querySelector.focus({
++        preventScroll: true
++      });
+     }
+   }
+ };
+diff --git a/src/components/Menu/Menu.tsx b/src/components/Menu/Menu.tsx
+index 669656ca652799f9a377acf68eb2d281c45fb9c4..17793a55e6ca383533591e97886d14a9526c5292 100644
+--- a/src/components/Menu/Menu.tsx
++++ b/src/components/Menu/Menu.tsx
+@@ -120,7 +120,7 @@ const focusFirstDOMNode = (el: View | null | undefined) => {
+       el.querySelector<HTMLElement>(
+         // This is a rough list of selectors that can be focused
+         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+-      )?.focus();
++      )?.focus({ preventScroll: true });
+     }
+   }
+ };

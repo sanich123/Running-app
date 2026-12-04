@@ -1,5 +1,6 @@
+import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { List } from 'react-native-paper';
+import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
 import { useAppSelector } from '@R/typed-hooks';
 import { EQUIPMENT_COPY } from '../const';
@@ -7,29 +8,65 @@ import { formatEquipmentDistance, getEquipmentDisplayName, getEquipmentSubtitle 
 import type { EquipmentResponse } from '@R/services/equipment/types';
 
 export default function EquipmentListItem({ item }: { item: EquipmentResponse }) {
+  const { colors } = useTheme();
   const { push } = useRouter();
   const { language } = useAppSelector(({ settings }) => settings);
   const copy = EQUIPMENT_COPY[language];
   const subtitle = [
     getEquipmentSubtitle(item),
-    `${copy.distance}: ${formatEquipmentDistance(item.totalDistanceMeters, language)} ${copy.distanceUnit}`,
-    copy.workouts(item.activityCount),
-    item.isDefault ? copy.defaultGear : null,
-    item.retiredAt ? copy.retired : null,
+    `${formatEquipmentDistance(item.totalDistanceMeters, language)} ${copy.distanceUnit}`,
   ]
     .filter(Boolean)
     .join(' · ');
 
   return (
-    <List.Item
+    <TouchableRipple
       testID={`equipment-item-${item.id}`}
-      title={getEquipmentDisplayName(item, language)}
-      titleNumberOfLines={2}
-      description={subtitle}
-      descriptionNumberOfLines={2}
-      left={(props) => <List.Icon {...props} icon={item.type === 'bike' ? 'bike' : 'shoe-sneaker'} />}
-      right={(props) => <List.Icon {...props} icon="chevron-right" />}
+      accessibilityRole="button"
       onPress={() => push({ pathname: `/${ROUTES.equipment}/[id]`, params: { id: item.id } })}
-    />
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}>
+      <View style={styles.row}>
+        <View style={[styles.iconBox, { backgroundColor: colors.surfaceVariant }]}>
+          <Icon source={item.type === 'bike' ? 'bike' : 'shoe-sneaker'} size={22} color={colors.primary} />
+        </View>
+        <View style={styles.content}>
+          <Text variant="titleMedium" numberOfLines={1}>
+            {getEquipmentDisplayName(item, language)}
+          </Text>
+          <Text variant="bodySmall" numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>
+            {subtitle}
+          </Text>
+          <View style={styles.metadata}>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+              {copy.workouts(item.activityCount)}
+            </Text>
+            {item.isDefault ? (
+              <View style={[styles.badge, { backgroundColor: colors.secondaryContainer }]}>
+                <Text variant="labelSmall" style={{ color: colors.onSecondaryContainer }}>
+                  {copy.defaultBadge}
+                </Text>
+              </View>
+            ) : null}
+            {item.retiredAt ? (
+              <View style={[styles.badge, { backgroundColor: colors.surfaceVariant }]}>
+                <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>
+                  {copy.retired}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+        <Icon source="chevron-right" size={22} color={colors.onSurfaceVariant} />
+      </View>
+    </TouchableRipple>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { borderRadius: 16, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 12 },
+  row: { alignItems: 'center', flexDirection: 'row', gap: 12 },
+  iconBox: { alignItems: 'center', borderRadius: 12, height: 42, justifyContent: 'center', width: 42 },
+  content: { flex: 1, gap: 3, minWidth: 0 },
+  metadata: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  badge: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+});

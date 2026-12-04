@@ -4,6 +4,11 @@ import { renderWithProviders } from '@T/utils/test-utils';
 import { getCrossPlatformLayoutEdges } from './const';
 import CrossPlatformLayout from './cross-platform-layout';
 
+jest.mock('react-native-keyboard-controller', () => {
+  const { ScrollView: ReactNativeScrollView } = jest.requireActual('react-native');
+  return { KeyboardAwareScrollView: ReactNativeScrollView };
+});
+
 describe('getCrossPlatformLayoutEdges', () => {
   it('leaves the Android navigation inset to the root stack', () => {
     expect(getCrossPlatformLayoutEdges(['top', 'bottom', 'left'], 'android')).toEqual(['top', 'left']);

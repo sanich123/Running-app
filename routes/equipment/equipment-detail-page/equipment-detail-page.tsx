@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, IconButton, Menu, Text, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
 import {
   useGetEquipmentActivitiesInfiniteQuery,
@@ -44,6 +44,7 @@ export default function EquipmentDetailPage() {
   } = useGetEquipmentActivitiesInfiniteQuery(id ?? '', { skip: !id });
   const [updateEquipment, { isLoading: isUpdating }] = useUpdateEquipmentMutation();
   const [isRetireDialogVisible, setIsRetireDialogVisible] = useState(false);
+  const [isActionsMenuVisible, setIsActionsMenuVisible] = useState(false);
   const activities = activityPages?.pages.flatMap(({ activities: pageActivities }) => pageActivities) ?? [];
 
   if (isEquipmentLoading) return <ActivityIndicator size="large" style={styles.centered} />;
@@ -51,6 +52,11 @@ export default function EquipmentDetailPage() {
   if (!equipment) return <ErrorComponent error={{ status: 'CUSTOM_ERROR', error: copy.failedToLoad }} />;
 
   const equipmentName = getEquipmentDisplayName(equipment, language);
+  const editEquipment = () =>
+    push({
+      pathname: `/${ROUTES.equipment}/${ROUTES.newEquipment}`,
+      params: { id: equipment.id, type: equipment.type },
+    });
 
   const setRetired = async (retired: boolean) => {
     try {
@@ -63,7 +69,50 @@ export default function EquipmentDetailPage() {
 
   return (
     <>
-      <Stack.Screen options={{ title: equipmentName }} />
+      <Stack.Screen
+        options={{
+          title: equipmentName,
+          headerRight:
+            Platform.OS === 'web'
+              ? () => (
+                  <Menu
+                    visible={isActionsMenuVisible}
+                    onDismiss={() => setIsActionsMenuVisible(false)}
+                    anchorPosition="bottom"
+                    statusBarHeight={0}
+                    anchor={
+                      <IconButton
+                        icon="dots-vertical"
+                        accessibilityLabel={copy.actions}
+                        testID="equipment-actions-menu-trigger"
+                        onPress={() => setIsActionsMenuVisible(true)}
+                      />
+                    }>
+                    <Menu.Item
+                      leadingIcon="pencil"
+                      title={copy.edit}
+                      testID="equipment-edit-menu-item"
+                      onPress={() => {
+                        setIsActionsMenuVisible(false);
+                        editEquipment();
+                      }}
+                    />
+                    <Menu.Item
+                      leadingIcon={equipment.retiredAt ? 'restore' : 'archive'}
+                      title={equipment.retiredAt ? copy.restore : copy.retire}
+                      disabled={isUpdating}
+                      testID="equipment-retire-menu-item"
+                      onPress={() => {
+                        setIsActionsMenuVisible(false);
+                        if (equipment.retiredAt) void setRetired(false);
+                        else setIsRetireDialogVisible(true);
+                      }}
+                    />
+                  </Menu>
+                )
+              : undefined,
+        }}
+      />
       <FlatList
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.background }}
@@ -77,12 +126,8 @@ export default function EquipmentDetailPage() {
               equipment={equipment}
               language={language}
               isUpdating={isUpdating}
-              onEdit={() =>
-                push({
-                  pathname: `/${ROUTES.equipment}/${ROUTES.newEquipment}`,
-                  params: { id: equipment.id, type: equipment.type },
-                })
-              }
+              showActions={Platform.OS !== 'web'}
+              onEdit={editEquipment}
               onRetire={() => setIsRetireDialogVisible(true)}
               onRestore={() => void setRetired(false)}
             />

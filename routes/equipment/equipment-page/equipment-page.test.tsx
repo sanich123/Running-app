@@ -87,7 +87,7 @@ describe('EquipmentPage', () => {
 
     expect(await screen.findByText('Кроссовки')).toBeOnTheScreen();
     expect(screen.getByText('Велосипед')).toBeOnTheScreen();
-    expect(screen.getByText('Списано')).toBeOnTheScreen();
+    expect(screen.getAllByText('Списано')).toHaveLength(2);
     expect(screen.getByText('Commute bike')).toBeOnTheScreen();
     expect(screen.getByText('Old pair')).toBeOnTheScreen();
   });

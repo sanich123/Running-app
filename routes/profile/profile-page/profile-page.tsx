@@ -161,19 +161,21 @@ export default function ProfilePage() {
                     { backgroundColor: colors.surface, borderColor: colors.outlineVariant },
                   ]}
                 />
-                <List.Item
-                  testID="profile-equipment-button"
-                  title={LABELS[language].equipment}
-                  titleNumberOfLines={1}
-                  left={(props) => <List.Icon {...props} icon="shoe-sneaker" />}
-                  right={(props) => <List.Icon {...props} icon="chevron-right" />}
-                  onPress={() => push(`/${ROUTES.equipment}`)}
-                  style={[
-                    styles.profileActionLink,
-                    { backgroundColor: colors.surface, borderColor: colors.outlineVariant },
-                  ]}
-                />
               </>
+            ) : null}
+            {shouldShowOwnerTools ? (
+              <List.Item
+                testID="profile-equipment-button"
+                title={LABELS[language].equipment}
+                titleNumberOfLines={1}
+                left={(props) => <List.Icon {...props} icon="shoe-sneaker" />}
+                right={(props) => <List.Icon {...props} icon="chevron-right" />}
+                onPress={() => push(`/${ROUTES.equipment}`)}
+                style={[
+                  styles.profileActionLink,
+                  { backgroundColor: colors.surface, borderColor: colors.outlineVariant },
+                ]}
+              />
             ) : null}
           </>
         ) : profileError ? (

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { DEFAULT_IMAGE_TRANSITION, cachedImageUris } from './const';
 import {
   getInitialCacheStatus,
+  getProductionCdnUri,
   getProductionBucketFallbackUri,
   normalizeImagePlaceholder,
   shouldCheckDiskCache,
@@ -26,8 +27,10 @@ export default function CustomImage({
   onError,
 }: CustomImageProps) {
   const sourceUri = source.uri || '';
+  const cdnUri = getProductionCdnUri(sourceUri);
+  const preferredUri = cdnUri ?? sourceUri;
   const [fallbackSource, setFallbackSource] = useState<{ sourceUri: string; fallbackUri: string } | null>(null);
-  const imageUri = fallbackSource?.sourceUri === sourceUri ? fallbackSource.fallbackUri : sourceUri;
+  const imageUri = fallbackSource?.sourceUri === sourceUri ? fallbackSource.fallbackUri : preferredUri;
   const shouldCheckCache = shouldCheckDiskCache(imageUri, cachePolicy, transition !== undefined);
   const [cacheProbe, setCacheProbe] = useState<{ uri: string; status: CacheStatus }>(() => ({
     uri: imageUri,
@@ -89,6 +92,10 @@ export default function CustomImage({
         onLoad?.(event);
       }}
       onError={() => {
+        if (imageUri === preferredUri && cdnUri) {
+          setFallbackSource({ sourceUri, fallbackUri: sourceUri });
+          return;
+        }
         if (imageUri === sourceUri) {
           const fallbackUri = getProductionBucketFallbackUri(sourceUri);
           if (fallbackUri) {

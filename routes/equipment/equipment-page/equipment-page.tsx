@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
-import { ActivityIndicator, Button, Divider, List, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
 import { LABELS, ROUTES } from '@const/enums';
 import { useGetEquipmentQuery } from '@R/services/equipment/equipment';
 import { useAppSelector } from '@R/typed-hooks';
@@ -16,6 +16,8 @@ export default function EquipmentPage() {
   const { data: equipment, isLoading, isError, error, refetch } = useGetEquipmentQuery();
   const copy = EQUIPMENT_COPY[language];
   const activeEquipment = equipment?.filter(({ retiredAt }) => !retiredAt) ?? [];
+  const shoes = activeEquipment.filter(({ type }) => type === 'shoes');
+  const bikes = activeEquipment.filter(({ type }) => type === 'bike');
   const retiredEquipment = equipment?.filter(({ retiredAt }) => Boolean(retiredAt)) ?? [];
 
   return (
@@ -30,36 +32,36 @@ export default function EquipmentPage() {
         ) : isError ? (
           <ErrorComponent error={error ?? copy.failedToLoad} refetch={refetch} />
         ) : equipment?.length ? (
-          <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}>
-            {activeEquipment.filter(({ type }) => type === 'shoes').length ? (
-              <>
-                <List.Subheader>{copy.shoes}</List.Subheader>
-                {activeEquipment
-                  .filter(({ type }) => type === 'shoes')
-                  .map((item) => (
-                    <EquipmentListItem key={item.id} item={item} />
-                  ))}
-              </>
+          <View style={styles.sections}>
+            {shoes.length ? (
+              <View style={styles.section}>
+                <Text variant="titleSmall" style={[styles.sectionTitle, { color: colors.primary }]}>
+                  {copy.shoes}
+                </Text>
+                {shoes.map((item) => (
+                  <EquipmentListItem key={item.id} item={item} />
+                ))}
+              </View>
             ) : null}
-            {activeEquipment.filter(({ type }) => type === 'bike').length ? (
-              <>
-                {activeEquipment.some(({ type }) => type === 'shoes') ? <Divider /> : null}
-                <List.Subheader>{copy.bike}</List.Subheader>
-                {activeEquipment
-                  .filter(({ type }) => type === 'bike')
-                  .map((item) => (
-                    <EquipmentListItem key={item.id} item={item} />
-                  ))}
-              </>
+            {bikes.length ? (
+              <View style={styles.section}>
+                <Text variant="titleSmall" style={[styles.sectionTitle, { color: colors.primary }]}>
+                  {copy.bike}
+                </Text>
+                {bikes.map((item) => (
+                  <EquipmentListItem key={item.id} item={item} />
+                ))}
+              </View>
             ) : null}
             {retiredEquipment.length ? (
-              <>
-                {activeEquipment.length ? <Divider /> : null}
-                <List.Subheader>{copy.retired}</List.Subheader>
+              <View style={styles.section}>
+                <Text variant="titleSmall" style={[styles.sectionTitle, { color: colors.onSurfaceVariant }]}>
+                  {copy.retired}
+                </Text>
                 {retiredEquipment.map((item) => (
                   <EquipmentListItem key={item.id} item={item} />
                 ))}
-              </>
+              </View>
             ) : null}
           </View>
         ) : (
@@ -84,7 +86,9 @@ export default function EquipmentPage() {
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, gap: 12, padding: 12 },
-  listCard: { borderRadius: 16, borderWidth: 1, overflow: 'hidden', paddingBottom: 8 },
+  content: { flexGrow: 1, padding: 12 },
+  sections: { gap: 18 },
+  section: { gap: 8 },
+  sectionTitle: { marginHorizontal: 4 },
   emptyCard: { alignItems: 'center', borderRadius: 16, borderWidth: 1, gap: 12, padding: 24 },
 });

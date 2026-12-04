@@ -5,6 +5,7 @@ export interface EquipmentSummaryCardProps {
   equipment: EquipmentResponse;
   language: LANGUAGES;
   isUpdating: boolean;
+  showActions?: boolean;
   onEdit: () => void;
   onRetire: () => void;
   onRestore: () => void;

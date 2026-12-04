@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { List } from 'react-native-paper';
+import { List, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
 import { useAppSelector } from '@R/typed-hooks';
 import { EQUIPMENT_COPY } from '../const';
@@ -7,6 +7,7 @@ import { formatEquipmentDistance } from '../utils';
 import type { EquipmentActivity } from '@R/services/equipment/types';
 
 export default function EquipmentActivityItem({ activity }: { activity: EquipmentActivity }) {
+  const { colors } = useTheme();
   const { push } = useRouter();
   const { language } = useAppSelector(({ settings }) => settings);
   const copy = EQUIPMENT_COPY[language];
@@ -23,6 +24,7 @@ export default function EquipmentActivityItem({ activity }: { activity: Equipmen
       )}
       right={(props) => <List.Icon {...props} icon="chevron-right" />}
       onPress={() => push({ pathname: `/${ROUTES.activity}/[id]`, params: { id: activity.id } })}
+      style={{ backgroundColor: colors.surface, borderColor: colors.outlineVariant, borderRadius: 14, borderWidth: 1 }}
     />
   );
 }

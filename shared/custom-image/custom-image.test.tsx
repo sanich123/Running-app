@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { Platform } from 'react-native';
 import { TEST_URLS } from '@T/mocks/const';
@@ -88,6 +88,48 @@ describe('custom image', () => {
     } finally {
       getCachePathAsync.mockRestore();
     }
+  });
+
+  it('loads production bucket images through the CDN and falls back to the bucket on error', async () => {
+    const bucketUri = 'https://s3.twcstorage.ru/runich-production/user-id/uploads/moderated/photo.webp';
+    const result = await render(
+      <CustomImage
+        testID="production-bucket-image"
+        source={{ uri: bucketUri }}
+        cachePolicy="none"
+        style={{ width: 100, height: 100 }}
+      />,
+    );
+    const image = result.getByTestId('production-bucket-image');
+
+    expect(image.props.source).toEqual({
+      uri: 'https://q0tsp3wn9v.cdn.twcstorage.ru/user-id/uploads/moderated/photo.webp',
+    });
+
+    await act(async () => image.props.onError?.({ error: 'test error' }));
+
+    await waitFor(() => expect(result.getByTestId('production-bucket-image').props.source).toEqual({ uri: bucketUri }));
+  });
+
+  it('keeps the existing CDN-to-bucket fallback for production CDN images', async () => {
+    const cdnUri = 'https://q0tsp3wn9v.cdn.twcstorage.ru/user-id/activity-map.webp';
+    const result = await render(
+      <CustomImage
+        testID="production-cdn-image"
+        source={{ uri: cdnUri }}
+        cachePolicy="none"
+        style={{ width: 100, height: 100 }}
+      />,
+    );
+    const image = result.getByTestId('production-cdn-image');
+
+    await act(async () => image.props.onError?.({ error: 'test error' }));
+
+    await waitFor(() =>
+      expect(result.getByTestId('production-cdn-image').props.source).toEqual({
+        uri: 'https://s3.twcstorage.ru/runich-production/user-id/activity-map.webp',
+      }),
+    );
   });
 
   it('handles empty sources and web-specific image props', async () => {

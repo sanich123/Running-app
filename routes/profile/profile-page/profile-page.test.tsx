@@ -205,14 +205,14 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('profile-equipment-button')).toBeOnTheScreen();
   });
 
-  it('hides maps and routes on web', async () => {
+  it('keeps equipment available while hiding maps and routes on web', async () => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
     await renderWithProviders(<ProfilePage />);
     await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`);
 
     expect(screen.queryByTestId('profile-maps-button')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('profile-routes-button')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('profile-equipment-button')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('profile-equipment-button')).toBeOnTheScreen();
   });
 
   it('opens the equipment list from the owner profile', async () => {
