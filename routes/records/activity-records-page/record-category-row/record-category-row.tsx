@@ -4,17 +4,11 @@ import { getActivityRecordCategoryLabel } from '../const';
 import { formatActivityRecordDate, formatActivityRecordDuration } from '../utils';
 import type { RecordCategoryRowProps } from './types';
 
-export default function RecordCategoryRow({
-  best,
-  category,
-  copy,
-  language,
-  onSelectCategory,
-}: RecordCategoryRowProps) {
+export default function RecordCategoryRow({ best, category, language, onSelectCategory }: RecordCategoryRowProps) {
   const { colors } = useTheme();
   const description = best
     ? `${formatActivityRecordDuration(best.durationMilliseconds)} · ${formatActivityRecordDate(best.date, language)}`
-    : copy.noRecord;
+    : undefined;
 
   return (
     <List.Item

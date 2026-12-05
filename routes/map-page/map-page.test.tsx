@@ -13,7 +13,7 @@ import { server } from '@T/utils/server';
 import { renderWithProviders } from '@T/utils/test-utils';
 import MapPage from './map-page';
 
-const mockSearchParams: { id?: string; replay?: string; userId?: string; recordCategory?: string } = {
+const mockSearchParams: { id?: string; replay?: string; userId?: string; recordCategory?: string; raw?: string } = {
   id: MOCK_SERVER_IDS.activityId,
 };
 
@@ -33,6 +33,7 @@ describe('MapPage', () => {
     delete mockSearchParams.replay;
     delete mockSearchParams.userId;
     delete mockSearchParams.recordCategory;
+    delete mockSearchParams.raw;
     mockStore.dispatch(runichApi.util.resetApiState());
     mockStore.dispatch(setMockUserId('map-page-viewer'));
     mockStore.dispatch(changeLanguage(LANGUAGES.russian));
@@ -47,6 +48,29 @@ describe('MapPage', () => {
   it('renders map with server locations', async () => {
     await renderWithProviders(<MapPage />);
     expect(await screen.findByTestId('display-activity-map')).toBeOnTheScreen();
+  });
+
+  it('requests every raw route point when opened from the route picker', async () => {
+    let requestedRaw: string | null = null;
+    mockSearchParams.raw = 'true';
+    server.use(
+      http.get(`${BASE_URL}/activity/${MOCK_SERVER_IDS.activityId}/locations`, ({ request }) => {
+        requestedRaw = new URL(request.url).searchParams.get('raw');
+        return HttpResponse.json({
+          locations: [
+            { timestamp: 0, coords: { latitude: 55, longitude: 37 } },
+            { timestamp: 10_000, coords: { latitude: 55.001, longitude: 37.001 } },
+          ],
+          kilometresSplit: [],
+          gpsAnomalies: [],
+        });
+      }),
+    );
+
+    await renderWithProviders(<MapPage />);
+
+    expect(await screen.findByTestId('display-activity-map')).toBeOnTheScreen();
+    expect(requestedRaw).toBe('true');
   });
 
   it('shows a record segment and keeps the GPS cleanup action hidden for now', async () => {

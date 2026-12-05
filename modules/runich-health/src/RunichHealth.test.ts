@@ -74,7 +74,7 @@ function loadHealth(os = 'android', version = 35, nativeModule: unknown = null):
   mockPlatform.os = os;
   mockPlatform.version = version;
   mockRequireOptionalNativeModule.mockReturnValue(nativeModule);
-  return require('./RunichHealth') as RunichHealthModule;
+  return require('./RunichHealth.ts') as RunichHealthModule;
 }
 
 function getHealthConnectModule() {

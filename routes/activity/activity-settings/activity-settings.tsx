@@ -48,7 +48,7 @@ export default function ActivitySettings({
     <BottomSheetModal
       ref={settingsModalRef}
       index={0}
-      snapPoints={Platform.OS === 'android' ? ['50%'] : ['90%']}
+      snapPoints={Platform.OS === 'android' ? ['100%'] : ['90%']}
       enableDynamicSizing={false}
       backdropComponent={renderBackdrop}
       keyboardBehavior="interactive"

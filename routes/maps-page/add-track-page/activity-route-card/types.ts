@@ -9,4 +9,5 @@ export interface ActivityRouteCardProps {
   isWorking: boolean;
   isDisabled: boolean;
   onAdd: (activity: ActivityRouteWorkoutListItemResponse) => void;
+  onOpenMap: (activity: ActivityRouteWorkoutListItemResponse) => void;
 }

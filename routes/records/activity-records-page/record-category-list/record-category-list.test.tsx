@@ -46,7 +46,7 @@ describe('RecordCategoryList', () => {
 
     expect(screen.getByText(/4:00/)).toBeOnTheScreen();
     expect(screen.getByText('1 км')).toBeOnTheScreen();
-    expect(screen.getAllByText(ACTIVITY_RECORDS_COPY[LANGUAGES.russian].noRecord).length).toBeGreaterThan(1);
+    expect(screen.queryByText(ACTIVITY_RECORDS_COPY[LANGUAGES.russian].noRecord)).not.toBeOnTheScreen();
     expect(screen.getByText(ACTIVITY_RECORDS_COPY[LANGUAGES.russian].ultra)).toBeOnTheScreen();
 
     await fireEvent.press(screen.getByTestId('record-category-1k'));

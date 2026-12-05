@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { useGetUserProfileByUserIdQuery } from '@R/services/profile/profile';
 import { resetMigration } from '@R/slices/migration/migration';
@@ -44,7 +45,10 @@ export default function MigrationFromStrava() {
           disabled={state.isProcessing}
         />
       </View>
-      <ScrollView
+      <KeyboardAwareScrollView
+        testID="migration-profile-scroll-view"
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
         style={{ backgroundColor: colors.background }}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
@@ -78,7 +82,7 @@ export default function MigrationFromStrava() {
             </View>
           )}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

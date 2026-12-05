@@ -14,11 +14,13 @@ export default function AddTrackPage() {
   const {
     activities,
     addActivityTrack,
+    addTrackStage,
     availableFilters,
     copy,
     fetchNextPage,
     filters,
     isError,
+    isFetching,
     isFetchingNextPage,
     isLoading,
     isSearchOpen,
@@ -29,6 +31,7 @@ export default function AddTrackPage() {
     setIsSearchOpen,
     setSearchQuery,
     updateDateFilter,
+    openActivityRoute,
     workingActivityId,
     hasMore,
   } = useAddTrackPage();
@@ -136,12 +139,34 @@ export default function AddTrackPage() {
             locale={locale}
             onChange={updateDateFilter}
           />
+          {addTrackStage ? (
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel={copy.addTrackProgress}
+              style={[styles.addProgress, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}
+              testID="route-add-progress">
+              <ActivityIndicator size="small" color={colors.primary} />
+              <View style={styles.addProgressText}>
+                <Text variant="titleSmall" style={{ color: colors.onSurface }}>
+                  {copy.addTrackProgress}
+                </Text>
+                <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+                  {addTrackStage === 'loadingPoints' ? copy.loadingTrackPoints : copy.savingTrack}
+                </Text>
+                <Text variant="labelSmall" style={{ color: colors.primary }} testID="route-add-progress-step">
+                  {addTrackStage === 'loadingPoints' ? copy.addTrackProgressStepOne : copy.addTrackProgressStepTwo}
+                </Text>
+              </View>
+            </View>
+          ) : null}
           <FlatList
             data={activities}
             testID="route-workout-list"
             keyExtractor={({ id }) => id}
             contentContainerStyle={styles.list}
             keyboardShouldPersistTaps="handled"
+            refreshing={isFetching && activities.length > 0}
+            onRefresh={() => void refetch()}
             onEndReached={() => {
               if (hasMore && !isFetchingNextPage) void fetchNextPage();
             }}
@@ -177,6 +202,7 @@ export default function AddTrackPage() {
                 isWorking={workingActivityId === item.id}
                 isDisabled={Boolean(workingActivityId)}
                 onAdd={addActivityTrack}
+                onOpenMap={openActivityRoute}
               />
             )}
           />
@@ -194,6 +220,15 @@ const styles = StyleSheet.create({
   headerSearchClose: { height: 40, margin: 0, width: 40 },
   pageState: { alignItems: 'center', flex: 1, gap: 16, justifyContent: 'center' },
   refreshError: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  addProgress: {
+    alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    gap: 12,
+    padding: 14,
+  },
+  addProgressText: { flex: 1, gap: 3 },
   activityEmptyState: { margin: 0, paddingVertical: 24 },
   list: { flexGrow: 1, gap: 10, paddingBottom: 24 },
   loadingMore: { paddingVertical: 12 },

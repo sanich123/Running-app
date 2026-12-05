@@ -1,8 +1,5 @@
-import type { PropsWithChildren } from 'react';
-import type * as ReactTypes from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
-import type * as NativeTypes from 'react-native';
 import { LANGUAGES } from '@const/enums';
 import { runichApi } from '@R/runich-api/runich-api';
 import { changeLanguage } from '@R/slices/settings/settings';
@@ -14,26 +11,6 @@ import EquipmentFormPage from './equipment-form-page';
 
 const mockBack = jest.fn();
 let mockSearchParams: Record<string, string> = {};
-
-jest.mock('@expo/ui', () => {
-  const ReactRuntime = jest.requireActual('react') as typeof ReactTypes;
-  const Native = jest.requireActual('react-native') as typeof NativeTypes;
-  return {
-    Host: ({ children, style }: PropsWithChildren<{ style?: object }>) =>
-      ReactRuntime.createElement(Native.View, { style }, children),
-    Switch: ({
-      value,
-      onValueChange,
-      label,
-      testID,
-    }: {
-      value: boolean;
-      onValueChange: (value: boolean) => void;
-      label: string;
-      testID?: string;
-    }) => ReactRuntime.createElement(Native.Switch, { value, onValueChange, accessibilityLabel: label, testID }),
-  };
-});
 
 jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },

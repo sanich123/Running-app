@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import * as Sharing from 'expo-sharing';
 import { SymbolView } from 'expo-symbols';
-import { Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Platform, RefreshControl, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Button, Icon, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
@@ -123,7 +124,9 @@ export default function SavedTracksTab({ copy }: { copy: MapsPageCopy }) {
 
   return (
     <>
-      <ScrollView
+      <KeyboardAwareScrollView
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
         alwaysBounceVertical
         contentContainerStyle={styles.content}
         refreshControl={
@@ -307,7 +310,7 @@ export default function SavedTracksTab({ copy }: { copy: MapsPageCopy }) {
             style={styles.emptyState}
           />
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
       <ConfirmDialog
         visible={isClearAllDialogVisible}
         title={copy.clearTracksConfirmTitle}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Button, Surface, Text, useTheme } from 'react-native-paper';
 import { useForm, useWatch } from 'react-hook-form';
@@ -80,63 +81,63 @@ export default function CreateGroupContentPage() {
           <Button onPress={() => router.back()}>{backToGroup}</Button>
         </View>
       ) : (
-        <KeyboardAvoidingView
+        <KeyboardAwareScrollView
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={24}
           style={[styles.screen, { backgroundColor: colors.background }]}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            {mode === 'event' && canCreateEvent ? (
-              <GroupEventForm
-                groupId={group.id}
-                groupSports={group.sports}
-                copy={GROUPS_COPY[language]}
-                onCreated={() => {
-                  successToast(eventCreated);
-                  router.back();
-                }}
+          contentContainerStyle={styles.content}>
+          {mode === 'event' && canCreateEvent ? (
+            <GroupEventForm
+              groupId={group.id}
+              groupSports={group.sports}
+              copy={GROUPS_COPY[language]}
+              onCreated={() => {
+                successToast(eventCreated);
+                router.back();
+              }}
+            />
+          ) : (
+            <Surface style={[styles.postForm, { backgroundColor: colors.surface }]} elevation={1}>
+              <CustomTextInput<{ text: string }>
+                control={control}
+                fieldName="text"
+                multiline
+                maxLength={2000}
+                placeholder={postPlaceholder}
+                testID="group-post-input"
+                validation={{ required: '' }}
               />
-            ) : (
-              <Surface style={[styles.postForm, { backgroundColor: colors.surface }]} elevation={1}>
-                <CustomTextInput<{ text: string }>
-                  control={control}
-                  fieldName="text"
-                  multiline
-                  maxLength={2000}
-                  placeholder={postPlaceholder}
-                  testID="group-post-input"
-                  validation={{ required: '' }}
-                />
-                <Text variant="titleSmall">{postPhoto}</Text>
-                <GroupPhotoPicker
-                  onPhotoAssetChange={setPhotoAssetId}
-                  onUploadingChange={setIsUploadingPhoto}
-                  uploadErrorMessage={postPhotoUploadError}
-                />
-                <Button
-                  mode="contained"
-                  icon="send"
-                  testID="group-post-submit"
-                  disabled={!text.trim() || isPublishing || isUploadingPhoto}
-                  loading={isPublishing}
-                  onPress={async () => {
-                    if (!groupId || !text.trim()) return;
-                    try {
-                      await createPost({
-                        groupId,
-                        text: text.trim(),
-                        ...(photoAssetId ? { photoAssetId } : {}),
-                      }).unwrap();
-                      successToast(postCreated);
-                      router.back();
-                    } catch (error) {
-                      errorToast(postError, error);
-                    }
-                  }}>
-                  {publishPost}
-                </Button>
-              </Surface>
-            )}
-          </ScrollView>
-        </KeyboardAvoidingView>
+              <Text variant="titleSmall">{postPhoto}</Text>
+              <GroupPhotoPicker
+                onPhotoAssetChange={setPhotoAssetId}
+                onUploadingChange={setIsUploadingPhoto}
+                uploadErrorMessage={postPhotoUploadError}
+              />
+              <Button
+                mode="contained"
+                icon="send"
+                testID="group-post-submit"
+                disabled={!text.trim() || isPublishing || isUploadingPhoto}
+                loading={isPublishing}
+                onPress={async () => {
+                  if (!groupId || !text.trim()) return;
+                  try {
+                    await createPost({
+                      groupId,
+                      text: text.trim(),
+                      ...(photoAssetId ? { photoAssetId } : {}),
+                    }).unwrap();
+                    successToast(postCreated);
+                    router.back();
+                  } catch (error) {
+                    errorToast(postError, error);
+                  }
+                }}>
+                {publishPost}
+              </Button>
+            </Surface>
+          )}
+        </KeyboardAwareScrollView>
       )}
     </>
   );

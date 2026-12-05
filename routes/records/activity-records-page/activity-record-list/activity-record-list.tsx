@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { List, Text, TouchableRipple, useTheme } from 'react-native-paper';
 import { useSetActivityRecordExclusionMutation } from '@R/services/activity/activity';
+import EmptyState from '@S/empty-state/empty-state';
 import { errorToast } from '@S/error-toast/error-toast';
 import ContentActionsMenu from '@S/moderation/content-actions-menu/content-actions-menu';
 import { ACTIVITY_RECORD_PODIUM_COLORS } from '../const';
@@ -117,9 +118,10 @@ export default function ActivityRecordList({
           );
         })
       ) : (
-        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-          {showExcluded ? copy.noExcluded : copy.empty}
-        </Text>
+        <EmptyState
+          icon={showExcluded ? 'eye-off-outline' : 'run-fast'}
+          title={showExcluded ? copy.noExcluded : copy.empty}
+        />
       )}
     </ScrollView>
   );

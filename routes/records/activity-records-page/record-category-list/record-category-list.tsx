@@ -15,7 +15,6 @@ export default function RecordCategoryList({ categories, copy, language, onSelec
           key={category}
           best={recordByCategory.get(category)}
           category={category}
-          copy={copy}
           language={language}
           onSelectCategory={onSelectCategory}
         />
@@ -28,7 +27,6 @@ export default function RecordCategoryList({ categories, copy, language, onSelec
           key={category}
           best={recordByCategory.get(category)}
           category={category}
-          copy={copy}
           language={language}
           onSelectCategory={onSelectCategory}
         />

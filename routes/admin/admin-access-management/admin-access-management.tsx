@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { StyleSheet, View } from 'react-native';
 import {
   ActivityIndicator,
   Button,
@@ -90,7 +91,11 @@ export default function AdminAccessManagement({ isSuperuser }: { isSuperuser: bo
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <KeyboardAwareScrollView
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
+      style={styles.scroll}
+      contentContainerStyle={styles.container}>
       <Text variant="titleLarge" style={{ color: colors.onSurface }}>
         {copy.title}
       </Text>
@@ -224,12 +229,13 @@ export default function AdminAccessManagement({ isSuperuser }: { isSuperuser: bo
           </Dialog.Actions>
         </Dialog>
       </Portal>
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 8, paddingBottom: 24 },
+  scroll: { flex: 1 },
+  container: { flexGrow: 1, gap: 8, paddingBottom: 24 },
   dialog: { alignSelf: 'center', maxWidth: 520, width: '100%' },
   dialogEmail: { marginBottom: 12 },
   emptyState: { alignItems: 'flex-start', gap: 4 },

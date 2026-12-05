@@ -29,10 +29,11 @@ import type { MapPageProps, MapPageSearchParams } from './types';
 export default function MapPage({ onVideoExportStateChange }: MapPageProps) {
   const { colors } = useTheme();
   const { bottom: safeAreaBottomInset } = useSafeAreaInsets();
-  const { id, replay, userId: profileId, recordCategory } = useLocalSearchParams<MapPageSearchParams>();
+  const { id, replay, userId: profileId, recordCategory, raw } = useLocalSearchParams<MapPageSearchParams>();
   const activityId = id ?? '';
   const selectedRecordCategory = ACTIVITY_RECORD_CATEGORIES.find((item) => item === recordCategory);
   const isReplay = replay === '1';
+  const loadRawRoute = raw === 'true';
   const { userId: currentUserId } = useAppSelector(({ auth }) => auth);
   const { language } = useAppSelector(({ settings }) => settings);
   const [normalizationMessage, setNormalizationMessage] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export default function MapPage({ onVideoExportStateChange }: MapPageProps) {
     error,
     refetch,
   } = useGetLocationsByActivityIdQuery(
-    { activityId, replay: isReplay, recordCategory: selectedRecordCategory },
+    { activityId, replay: isReplay, raw: loadRawRoute, recordCategory: selectedRecordCategory },
     { skip: !activityId || !currentUserId || !activityDetails || isMapHiddenFromViewer },
   );
   const copy = MAP_PAGE_COPY[language === LANGUAGES.russian ? LANGUAGES.russian : LANGUAGES.english];

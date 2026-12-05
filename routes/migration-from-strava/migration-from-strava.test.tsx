@@ -198,6 +198,7 @@ describe('migration from strava', () => {
   it('requires source selection and profile confirmation before showing the archive action', async () => {
     await renderMigrationPage();
 
+    expect(screen.getByTestId('migration-profile-scroll-view')).toHaveProp('keyboardShouldPersistTaps', 'handled');
     expect(screen.getByTestId('migration-source-picker')).toBeOnTheScreen();
     expect(screen.queryByTestId('migration-profile-continue')).toBeNull();
     expect(screen.queryByTestId('migration-choose')).toBeNull();

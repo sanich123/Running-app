@@ -32,7 +32,6 @@ describe('RecordCategoryRow', () => {
       <RecordCategoryRow
         best={bestRecord}
         category="1k"
-        copy={ACTIVITY_RECORDS_COPY[LANGUAGES.english]}
         language={LANGUAGES.english}
         onSelectCategory={onSelectCategory}
       />,
@@ -44,12 +43,12 @@ describe('RecordCategoryRow', () => {
     expect(onSelectCategory).toHaveBeenCalledWith('1k');
   });
 
-  it('shows the empty label when the category has no record', async () => {
-    const copy = ACTIVITY_RECORDS_COPY[LANGUAGES.russian];
+  it('hides the empty label when the category has no record', async () => {
+    const emptyLabel = ACTIVITY_RECORDS_COPY[LANGUAGES.russian].noRecord;
     await renderWithProviders(
-      <RecordCategoryRow category="3k" copy={copy} language={LANGUAGES.russian} onSelectCategory={jest.fn()} />,
+      <RecordCategoryRow category="3k" language={LANGUAGES.russian} onSelectCategory={jest.fn()} />,
     );
 
-    expect(screen.getByText(copy.noRecord)).toBeOnTheScreen();
+    expect(screen.queryByText(emptyLabel)).not.toBeOnTheScreen();
   });
 });

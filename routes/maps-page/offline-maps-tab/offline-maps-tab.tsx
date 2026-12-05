@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Mapbox from '@rnmapbox/maps';
-import { ScrollView, StyleSheet } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
 import { ROUTES } from '@const/enums';
@@ -106,7 +107,11 @@ export default function OfflineMapsTab({ copy }: { copy: MapsPageCopy }) {
   }, [refreshMaps]);
 
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.scroll}>
+    <KeyboardAwareScrollView
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
+      contentContainerStyle={styles.content}
+      style={styles.scroll}>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
         {totalStorageLabel}
       </Text>
@@ -133,7 +138,7 @@ export default function OfflineMapsTab({ copy }: { copy: MapsPageCopy }) {
           style={styles.emptyState}
         />
       )}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

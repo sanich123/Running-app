@@ -236,6 +236,12 @@ interface ActivityRouteFilterOptionsResponse {
 
 export interface ActivityRouteWorkoutListItemResponse extends ActivityListItemResponse {
   routePointCount: number;
+  routePreview?: ActivityRouteOutlinePoint[];
+}
+
+export interface ActivityRouteOutlinePoint {
+  latitude: number;
+  longitude: number;
 }
 
 export interface ActivitiesWithRoutesResponse extends Omit<ActivitiesResponse, 'activities'> {

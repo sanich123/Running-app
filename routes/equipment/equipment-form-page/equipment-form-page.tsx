@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Host, Switch as NativeSwitch } from '@expo/ui';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -13,6 +12,7 @@ import {
 import { useAppSelector } from '@R/typed-hooks';
 import ErrorComponent from '@S/error-component/error-component';
 import { errorToast } from '@S/error-toast/error-toast';
+import SwitchRow from '@S/feedback/switch-row/switch-row';
 import FullPageActivityLoader from '@S/full-page-activity-loader/full-page-activity-loader';
 import { EQUIPMENT_BIKE_TYPE_OPTIONS, EQUIPMENT_BRAND_SUGGESTIONS, EQUIPMENT_COPY } from '../const';
 import type { EquipmentBikeType, EquipmentType, UpdateEquipmentRequest } from '@R/services/equipment/types';
@@ -172,6 +172,12 @@ export default function EquipmentFormPage() {
             label={copy.initialDistance}
             value={initialDistance}
             onChangeText={setInitialDistance}
+            onFocus={() => {
+              if (initialDistance === '0') setInitialDistance('');
+            }}
+            onBlur={() => {
+              if (!initialDistance.trim()) setInitialDistance('0');
+            }}
             keyboardType="decimal-pad"
             mode="outlined"
             testID="equipment-initial-distance-input"
@@ -184,15 +190,13 @@ export default function EquipmentFormPage() {
             mode="outlined"
             testID="equipment-distance-limit-input"
           />
-          <Host style={styles.switchHost}>
-            <NativeSwitch
-              value={isDefault}
-              label={copy.defaultGear}
-              onValueChange={setIsDefault}
-              disabled={Boolean(existingEquipment?.retiredAt)}
-              testID="equipment-default-switch"
-            />
-          </Host>
+          <SwitchRow
+            label={copy.defaultGear}
+            value={isDefault}
+            onValueChange={setIsDefault}
+            disabled={Boolean(existingEquipment?.retiredAt)}
+            testID="equipment-default-switch"
+          />
           {existingEquipment?.retiredAt ? (
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
               {copy.retiredNote}
@@ -218,5 +222,4 @@ const styles = StyleSheet.create({
   suggestions: { gap: 8, paddingRight: 8 },
   bikeTypeGroup: { gap: 10 },
   bikeTypeOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  switchHost: { minHeight: 52, width: '100%' },
 });

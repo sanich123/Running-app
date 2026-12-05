@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { LANGUAGES } from '@const/enums';
+import { LANGUAGES, ROUTES } from '@const/enums';
 import {
   useGetActivitiesWithRoutesInfiniteQuery,
   useLazyGetLocationsByActivityIdQuery,
@@ -25,6 +25,7 @@ export default function useAddTrackPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [workingActivityId, setWorkingActivityId] = useState<string | null>(null);
+  const [addTrackStage, setAddTrackStage] = useState<'loadingPoints' | 'savingTrack' | null>(null);
   const [getLocations] = useLazyGetLocationsByActivityIdQuery();
   useEffect(() => {
     const timeout = setTimeout(() => setDebouncedSearchQuery(searchQuery.trim()), 300);
@@ -44,6 +45,7 @@ export default function useAddTrackPage() {
   const {
     currentData: data,
     isError,
+    isFetching,
     isLoading,
     refetch,
     fetchNextPage,
@@ -63,12 +65,14 @@ export default function useAddTrackPage() {
   async function addActivityTrack(activity: (typeof activities)[number]) {
     if (workingActivityId) return;
     setWorkingActivityId(activity.id);
+    setAddTrackStage('loadingPoints');
     try {
       const response = await getLocations({ activityId: activity.id, raw: true }).unwrap();
       const locations = response?.locations ?? [];
       if (locations.length < 2) {
         return errorToast(copy.routeUnavailable);
       }
+      setAddTrackStage('savingTrack');
       const sportTitle =
         activity.sport in MAP_SPORT_TO_TITLE
           ? MAP_SPORT_TO_TITLE[activity.sport as keyof typeof MAP_SPORT_TO_TITLE][language]
@@ -87,7 +91,12 @@ export default function useAddTrackPage() {
       errorToast(copy.routeLoadFailed, requestError);
     } finally {
       setWorkingActivityId(null);
+      setAddTrackStage(null);
     }
+  }
+
+  function openActivityRoute(activity: (typeof activities)[number]) {
+    router.push(`/${ROUTES.map}/${activity.id}?raw=true` as never);
   }
 
   function updateDateFilter(key: keyof ActivityDateFilters, value: number | null) {
@@ -97,11 +106,13 @@ export default function useAddTrackPage() {
   return {
     activities,
     addActivityTrack,
+    addTrackStage,
     availableFilters,
     copy,
     fetchNextPage,
     filters,
     isError,
+    isFetching,
     isFetchingNextPage,
     isLoading,
     isSearchOpen,
@@ -112,6 +123,7 @@ export default function useAddTrackPage() {
     setSearchQuery,
     updateDateFilter,
     workingActivityId,
+    openActivityRoute,
     hasMore,
     language,
   };

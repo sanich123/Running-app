@@ -33,6 +33,7 @@ export default function CrossPlatformLayout({
           testID="cross-platform-scroll-view"
           style={styles.flex}
           bottomOffset={24}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={[
             styles.grow,
             Platform.OS === 'web' && {
