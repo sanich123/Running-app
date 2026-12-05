@@ -6,7 +6,6 @@ import { MAPS_PAGE_COPY, type OfflineBounds } from '@Routes/maps-page/const';
 import { ACTIVITY_SETTINGS } from '../activity-settings/const';
 import { NAVIGATION_SETTINGS_COPY } from '../navigation-settings/const';
 import useNavigationAlerts from './use-navigation-alerts';
-import useNavigationGuidance from './use-navigation-guidance';
 import useNavigationRoute from './use-navigation-route';
 import type { ActivityNavigationContextValue } from '../navigation-context';
 
@@ -47,7 +46,6 @@ export default function useActivityNavigation(isLocationReady: boolean) {
   const isRecording = activityStatus === STATUSES.started || activityStatus === STATUSES.continued;
   const {
     route: activeNavigationRoute,
-    trackSport,
     currentPosition,
   } = useNavigationRoute({
     navigationTrackId,
@@ -70,18 +68,6 @@ export default function useActivityNavigation(isLocationReady: boolean) {
     navigationHapticsEnabled,
   });
 
-  const navigationGuidance = useNavigationGuidance({
-    navigationTrackId,
-    navigationRoute: activeNavigationRoute,
-    trackSport,
-    currentPosition,
-    isNavigationActive,
-    navigationAlertsMuted,
-    navigationAlertDistanceMeters,
-    language,
-    activityVoiceIdentifier,
-  });
-
   const toggleNavigation = useCallback(() => {
     if (!navigationTrackId) return;
     setNavigationSession({ trackId: navigationTrackId, isActive: !isNavigationActive, hasStarted: true });
@@ -102,10 +88,6 @@ export default function useActivityNavigation(isLocationReady: boolean) {
     () => ({
       navigationTrackId,
       navigationRoute: activeNavigationRoute,
-      navigationManeuvers: navigationGuidance.cues,
-      nextNavigationManeuver: navigationGuidance.nextCue,
-      nextNavigationManeuverDistanceMeters: navigationGuidance.distanceToNextCueMeters,
-      navigationProgressMeters: navigationGuidance.progressMeters,
       isNavigationActive,
       hasNavigationStarted,
       isNavigationRouteVisible,
@@ -133,10 +115,6 @@ export default function useActivityNavigation(isLocationReady: boolean) {
       isNavigationRouteVisible,
       language,
       navigationTrackId,
-      navigationGuidance.cues,
-      navigationGuidance.distanceToNextCueMeters,
-      navigationGuidance.nextCue,
-      navigationGuidance.progressMeters,
       openOfflineMapDownloader,
       toggleNavigation,
       toggleNavigationRouteVisibility,

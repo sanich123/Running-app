@@ -17,8 +17,6 @@ import type {
   SetActivityFavoriteRequest,
   SetActivityRecordExclusionRequest,
   ActivityRouteNormalizationRequest,
-  ActivityNavigationInstructionsRequest,
-  ActivityNavigationInstructionsResponse,
   UploadRawActivityLocationsRequest,
 } from './types';
 import type {
@@ -147,16 +145,6 @@ export const activityApi = runichApi.injectEndpoints({
       }),
       invalidatesTags: [Tags.activities, Tags.statistics],
     }),
-    prepareActivityNavigationInstructions: mutation<
-      ActivityNavigationInstructionsResponse,
-      ActivityNavigationInstructionsRequest
-    >({
-      query: (body) => ({
-        url: '/activity/navigation/instructions',
-        method: Methods.post,
-        body,
-      }),
-    }),
     uploadRawActivityLocations: mutation<void, UploadRawActivityLocationsRequest>({
       query: ({ activityId, locations }) => ({
         url: `/activity/${activityId}/locations/raw`,
@@ -259,7 +247,6 @@ export const {
   useSetActivityRecordExclusionMutation,
   useNormalizeActivityRouteMutation,
   useRestoreOriginalActivityRouteMutation,
-  usePrepareActivityNavigationInstructionsMutation,
   useLazyGetLocationsByActivityIdQuery,
   useGetActivityChartDataQuery,
   useGetStravaMigrationStatusQuery,

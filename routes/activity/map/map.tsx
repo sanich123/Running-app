@@ -17,8 +17,6 @@ import LocationSourceNotice from './location-source-notice/location-source-notic
 import MapControls from './map-controls/map-controls';
 import MapNavIcon from './map-nav-icon/map-nav-icon';
 import NavigationControls from './navigation-controls/navigation-controls';
-import NavigationInstructionBanner from './navigation-instruction-banner/navigation-instruction-banner';
-import NavigationManeuverLayer from './navigation-maneuver-layer/navigation-maneuver-layer';
 import NavigationRouteLayer from './navigation-route-layer/navigation-route-layer';
 import PauseMarkers from './pause-markers/pause-markers';
 import useActivityMap from './use-activity-map';
@@ -106,7 +104,6 @@ export default function Map({
               <Camera ref={cameraRef} defaultSettings={cameraDefaultSettings} followUserLocation={false} />
               <MapRouteLine />
               <NavigationRouteLayer cameraRef={cameraRef} canRenderMap={canRenderMap} hasMapLoaded={hasMapLoaded} />
-              <NavigationManeuverLayer />
               <PauseMarkers />
               <RouteKilometreMarkers />
             </MapView>
@@ -132,7 +129,6 @@ export default function Map({
             handleIndicatorStyle={{ backgroundColor: colors.onSurfaceVariant }}
             onChange={setSheetIndex}>
             <BottomSheetView style={styles.sheetContent}>
-              {sheetIndex > 0 ? <NavigationInstructionBanner /> : null}
               <NavigationControls />
               {hasNavigationRoute && sheetIndex === 0 ? null : sheetContent?.content}
               {sheetContent?.footer}
