@@ -22,8 +22,6 @@ export const ACTIVITY_ROUTE_REPLAY_EXPORT_MAX_SIZE_BYTES = 25 * 1024 * 1024;
 export const ACTIVITY_ROUTE_REPLAY_EXPORT_MAX_BITRATE = 1_800_000;
 export const ACTIVITY_ROUTE_REPLAY_TERRAIN_EXAGGERATION = 1.5;
 export const ACTIVITY_ROUTE_REPLAY_CONTROLS_BOTTOM_INSET = 16;
-export const ACTIVITY_ROUTE_REPLAY_MAP_CONTROLS_GAP = 8;
-export const ACTIVITY_ROUTE_REPLAY_INITIAL_CONTROLS_HEIGHT = 128;
 const ACTIVITY_ROUTE_REPLAY_MAPBOX_BRANDING_BOTTOM_OFFSET = -8;
 const ACTIVITY_ROUTE_REPLAY_MAPBOX_BRANDING_HEIGHT = 24;
 const ACTIVITY_ROUTE_REPLAY_MAPBOX_BRANDING_CLEARANCE = 8;
@@ -47,14 +45,6 @@ export function getActivityRouteReplayControlsBottomInset(safeAreaBottomInset: n
     ACTIVITY_ROUTE_REPLAY_MAPBOX_BRANDING_CLEARANCE;
 
   return Math.max(ACTIVITY_ROUTE_REPLAY_CONTROLS_BOTTOM_INSET, brandingBottomInset);
-}
-
-export function getActivityRouteReplayMapControlsBottomOffset(controlsHeight: number, safeAreaBottomInset: number) {
-  return (
-    controlsHeight +
-    getActivityRouteReplayControlsBottomInset(safeAreaBottomInset) +
-    ACTIVITY_ROUTE_REPLAY_MAP_CONTROLS_GAP
-  );
 }
 
 export const ACTIVITY_ROUTE_REPLAY_TEXT = {

@@ -11,9 +11,14 @@ import type {
   GetActivitiesByIdsRequest,
   GetActivitiesWithRoutesRequest,
   GetActivityMediaRequest,
+  GetActivityRecordsRequest,
   WatchWorkoutsImportRequest,
   WatchWorkoutSyncCandidatesRequest,
   SetActivityFavoriteRequest,
+  SetActivityRecordExclusionRequest,
+  ActivityRouteNormalizationRequest,
+  ActivityNavigationInstructionsRequest,
+  ActivityNavigationInstructionsResponse,
   UploadRawActivityLocationsRequest,
 } from './types';
 import type {
@@ -31,6 +36,8 @@ import type {
   HomeActivityFeedsResponse,
   WatchWorkoutBatchImportResponse,
   WatchWorkoutSyncCandidatesResponse,
+  ActivityRecordsResponse,
+  ActivityRouteNormalizationResponse,
 } from '@R/runich-api/activity-types';
 import type { HomeFeed } from '@Routes/home-page/const';
 
@@ -102,9 +109,53 @@ export const activityApi = runichApi.injectEndpoints({
       providesTags: (result, error, { activityId }) => [Tags.activities, { type: Tags.activities, id: activityId }],
     }),
     getLocationsByActivityId: query<ActivityLocationsResponse | null, GetActivityLocationsRequest>({
-      query: ({ activityId, replay, raw }: GetActivityLocationsRequest) =>
-        `/activity/${activityId}/locations${createSearchParams({ replay: replay || undefined, raw: raw || undefined })}`,
+      query: ({ activityId, replay, raw, recordCategory }: GetActivityLocationsRequest) =>
+        `/activity/${activityId}/locations${createSearchParams({
+          replay: replay || undefined,
+          raw: raw || undefined,
+          recordCategory,
+        })}`,
       providesTags: [Tags.activities],
+    }),
+    getActivityRecords: query<ActivityRecordsResponse, GetActivityRecordsRequest>({
+      query: ({ userId, category, includeExcluded }) =>
+        `/activity/${userId}/records${createSearchParams({ category, includeExcluded: includeExcluded || undefined })}`,
+      providesTags: [Tags.activities],
+    }),
+    setActivityRecordExclusion: mutation<
+      { id: string; excludedFromRecords: boolean },
+      SetActivityRecordExclusionRequest
+    >({
+      query: ({ activityId, excluded }) => ({
+        url: `/activity/${activityId}/records-exclusion`,
+        method: Methods.patch,
+        body: { excluded },
+      }),
+      invalidatesTags: [Tags.activities],
+    }),
+    normalizeActivityRoute: mutation<ActivityRouteNormalizationResponse, ActivityRouteNormalizationRequest>({
+      query: ({ activityId }) => ({
+        url: `/activity/${activityId}/normalize-route`,
+        method: Methods.post,
+      }),
+      invalidatesTags: [Tags.activities, Tags.statistics],
+    }),
+    restoreOriginalActivityRoute: mutation<ActivityRouteNormalizationResponse, ActivityRouteNormalizationRequest>({
+      query: ({ activityId }) => ({
+        url: `/activity/${activityId}/restore-original-route`,
+        method: Methods.post,
+      }),
+      invalidatesTags: [Tags.activities, Tags.statistics],
+    }),
+    prepareActivityNavigationInstructions: mutation<
+      ActivityNavigationInstructionsResponse,
+      ActivityNavigationInstructionsRequest
+    >({
+      query: (body) => ({
+        url: '/activity/navigation/instructions',
+        method: Methods.post,
+        body,
+      }),
     }),
     uploadRawActivityLocations: mutation<void, UploadRawActivityLocationsRequest>({
       query: ({ activityId, locations }) => ({
@@ -137,7 +188,7 @@ export const activityApi = runichApi.injectEndpoints({
         method: Methods.patch,
         body,
       }),
-      invalidatesTags: [Tags.activities, Tags.statistics],
+      invalidatesTags: [Tags.activities, Tags.statistics, Tags.equipment],
     }),
     appendActivityMedia: mutation<ActivityMediaMutationResponse, AppendActivityMediaRequest>({
       query: ({ id, media }) => ({
@@ -160,7 +211,7 @@ export const activityApi = runichApi.injectEndpoints({
         method: Methods.post,
         body,
       }),
-      invalidatesTags: [Tags.activities, Tags.statistics],
+      invalidatesTags: [Tags.activities, Tags.statistics, Tags.equipment],
     }),
     importWatchWorkouts: mutation<WatchWorkoutBatchImportResponse, WatchWorkoutsImportRequest>({
       query: ({ id, workouts }) => ({
@@ -182,7 +233,7 @@ export const activityApi = runichApi.injectEndpoints({
         url: `/activity/${id}`,
         method: Methods.delete,
       }),
-      invalidatesTags: [Tags.activities, Tags.statistics],
+      invalidatesTags: [Tags.activities, Tags.statistics, Tags.equipment],
     }),
     getSeveralActivitiesByTheirIds: query<ActivityListItemResponse[], GetActivitiesByIdsRequest>({
       query: ({ ids }) => ({
@@ -204,6 +255,11 @@ export const {
   useGetHomeActivityFeedsInfiniteQuery,
   useGetActivityByActivityIdQuery,
   useGetLocationsByActivityIdQuery,
+  useGetActivityRecordsQuery,
+  useSetActivityRecordExclusionMutation,
+  useNormalizeActivityRouteMutation,
+  useRestoreOriginalActivityRouteMutation,
+  usePrepareActivityNavigationInstructionsMutation,
   useLazyGetLocationsByActivityIdQuery,
   useGetActivityChartDataQuery,
   useGetStravaMigrationStatusQuery,

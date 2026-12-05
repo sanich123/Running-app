@@ -71,6 +71,11 @@ export function getNotificationDisplayCopy(
       return { title: title(copy.groupPostTitle), body: item.content || copy.groupPostBody };
     case 'group-event':
       return { title: title(copy.groupEventTitle), body: item.content || copy.groupEventBody };
+    case 'group-invite':
+      return {
+        title: title(copy.groupInviteTitle),
+        body: copy.groupInviteBody.replace('{group}', item.content || copy.groupInviteGroupFallback),
+      };
     case 'moderation-report-received': {
       const labels = getModerationReportLabels(item.content, locale);
       const body = copy.moderationReportReceivedBody
@@ -154,6 +159,8 @@ export function getNotificationIcon(type: string): string | undefined {
       return 'message-text-outline';
     case 'group-event':
       return 'calendar-star';
+    case 'group-invite':
+      return 'account-plus-outline';
     default:
       return undefined;
   }

@@ -9,7 +9,7 @@ import {
 import { setLocationsWhenContinued, startDurationTimer } from '@R/slices/location/location';
 import { resetStore, store } from '@R/store';
 import { MOCK_LOCATION } from '@T/mocks/mock-location';
-import { getSpeedInKmPerHour } from '../activity-metrics';
+import { getMinimumPlausibleGpsSpeedInKmPerHour, getSpeedInKmPerHour } from '../activity-metrics';
 import {
   getElevationGain,
   getElevationGainByKilometres,
@@ -44,6 +44,53 @@ describe('location speed filtering', () => {
 
     expect(store.getState().location.locationsWithPauses.flat()).toEqual([MOCK_LOCATION]);
     expect(store.getState().location.isTooMuchSpeed).toBe(false);
+  });
+
+  it('uses reported accuracy to discount up to 15 metres from a short GPS segment', () => {
+    store.dispatch(setSport(SPORTS_BTNS_VALUES.run));
+    const previousPosition = {
+      ...MOCK_LOCATION,
+      timestamp: 0,
+      coords: { ...MOCK_LOCATION.coords, latitude: 55, longitude: 37, accuracy: 8 },
+    };
+    const currentPosition = {
+      ...MOCK_LOCATION,
+      timestamp: 10_000,
+      coords: { ...MOCK_LOCATION.coords, latitude: 55.001, longitude: 37, accuracy: 8 },
+    };
+
+    expect(getMinimumPlausibleGpsSpeedInKmPerHour(98, 10_000, 8, 8)).toBeCloseTo(29.88);
+    expect(saveMetricsToStoreTaskManager(currentPosition, 10_000, 0, 0, 98, previousPosition)).toBe(true);
+    expect(store.getState().location.locationsWithPauses.flat()).toEqual([currentPosition]);
+    expect(store.getState().location.isTooMuchSpeed).toBe(false);
+  });
+
+  it('discards invalid GPS coordinates and non-increasing GPS timestamps before changing metrics', () => {
+    store.dispatch(setSport(SPORTS_BTNS_VALUES.run));
+    const previousPosition = { ...MOCK_LOCATION, timestamp: 1_000 };
+    const invalidCoordinate = {
+      ...MOCK_LOCATION,
+      timestamp: 2_000,
+      coords: { ...MOCK_LOCATION.coords, latitude: 91 },
+    };
+    const nonIncreasingTimestamp = { ...MOCK_LOCATION, timestamp: 1_000 };
+
+    expect(saveMetricsToStoreTaskManager(invalidCoordinate, 1_000, 0, 0, 10, previousPosition)).toBe(false);
+    expect(saveMetricsToStoreTaskManager(nonIncreasingTimestamp, 1_000, 0, 0, 10, previousPosition)).toBe(false);
+    expect(store.getState().location.locationsWithPauses.flat()).toEqual([]);
+    expect(store.getState().location.isTooMuchSpeed).toBe(false);
+  });
+
+  it('rejects invalid current timestamps and applies the walking speed limit', () => {
+    store.dispatch(setSport(SPORTS_BTNS_VALUES.walk));
+
+    expect(saveMetricsToStoreTaskManager({ ...MOCK_LOCATION, timestamp: Number.NaN }, 1_000, 0, 0, 10, null)).toBe(
+      false,
+    );
+    saveMetricsToStoreTaskManager(MOCK_LOCATION, 60_000, 0, 0, 300, null);
+
+    expect(store.getState().location.locationsWithPauses.flat()).toEqual([]);
+    expect(store.getState().location.isTooMuchSpeed).toBe(true);
   });
 });
 

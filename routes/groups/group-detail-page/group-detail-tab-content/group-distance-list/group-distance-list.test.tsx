@@ -79,9 +79,7 @@ describe('GroupDistanceList', () => {
     await renderWithProviders(<GroupDistanceList group={group} />);
 
     expect(screen.getByText(copy.noMonthlyStats)).toBeOnTheScreen();
-    expect(StyleSheet.flatten(screen.getByTestId('group-detail-scroll').props.contentContainerStyle)).toEqual(
-      expect.objectContaining({ flexGrow: 1 }),
-    );
+    expect(screen.getByTestId('group-detail-list')).toBeOnTheScreen();
     expect(StyleSheet.flatten(screen.getByText(copy.noMonthlyStats).props.style)).toEqual(
       expect.objectContaining({ flex: 1, alignSelf: 'center', textAlign: 'center', textAlignVertical: 'center' }),
     );

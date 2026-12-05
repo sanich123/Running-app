@@ -103,6 +103,20 @@ export default function ProfilePage() {
               </View>
             ) : null}
             {shouldShowStatistics ? <ProfileStatistics whosProfile={profileUserId} /> : null}
+            {shouldShowStatistics ? (
+              <List.Item
+                testID="profile-records-button"
+                title={LABELS[language].records}
+                titleNumberOfLines={1}
+                left={(props) => <List.Icon {...props} icon="trophy-outline" />}
+                right={(props) => <List.Icon {...props} icon="chevron-right" />}
+                onPress={() => push({ pathname: `/${ROUTES.records}`, params: { userId: profileUserId } } as never)}
+                style={[
+                  styles.profileActionLink,
+                  { backgroundColor: colors.surface, borderColor: colors.outlineVariant },
+                ]}
+              />
+            ) : null}
             {shouldShowWatchImport ? (
               <List.Item
                 testID="watch-import-profile-row"
@@ -148,6 +162,20 @@ export default function ProfilePage() {
                   ]}
                 />
               </>
+            ) : null}
+            {shouldShowOwnerTools ? (
+              <List.Item
+                testID="profile-equipment-button"
+                title={LABELS[language].equipment}
+                titleNumberOfLines={1}
+                left={(props) => <List.Icon {...props} icon="shoe-sneaker" />}
+                right={(props) => <List.Icon {...props} icon="chevron-right" />}
+                onPress={() => push(`/${ROUTES.equipment}`)}
+                style={[
+                  styles.profileActionLink,
+                  { backgroundColor: colors.surface, borderColor: colors.outlineVariant },
+                ]}
+              />
             ) : null}
           </>
         ) : profileError ? (

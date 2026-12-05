@@ -1,28 +1,22 @@
-import { useCallback, useMemo, useRef } from 'react';
-import { BottomSheetBackdrop, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Divider, Text, useTheme } from 'react-native-paper';
+import { Text } from 'react-native-paper';
 import { useAppSelector } from '@R/typed-hooks';
+import { ACTIVITY_HEADER_BUTTON_SIZE } from '@Routes/activity/const';
 import MapControlButton from '@S/map-control-button/map-control-button';
 import { useActivityNavigationContext } from '../../navigation-context';
-import { NAVIGATION_SETTINGS_COPY } from '../../navigation-settings/const';
-import NavigationSettingsPanel from '../../navigation-settings/navigation-settings-panel/navigation-settings-panel';
 import { useActivityMapContext } from '../activity-map-context';
 import {
   getNavigationRouteBounds,
   getNavigationRouteOfflineBounds,
   getOfflineMapBoundsCenter,
 } from '../navigation/utils';
-import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
 import type { OfflineBounds } from '@Routes/maps-page/const';
 
 export default function NavigationControls() {
-  const { colors } = useTheme();
-  const { language } = useAppSelector(({ settings }) => settings);
-  const navigationModalRef = useRef<BottomSheetModal>(null);
   const navigation = useActivityNavigationContext();
+  const { language } = useAppSelector(({ settings }) => settings);
   const { readVisibleBounds } = useActivityMapContext();
-  const labels = NAVIGATION_SETTINGS_COPY[language];
   const routeBounds = useMemo(
     () => getNavigationRouteBounds(navigation?.navigationRoute ?? null),
     [navigation?.navigationRoute],
@@ -30,10 +24,6 @@ export default function NavigationControls() {
   const routeOfflineBounds = useMemo(
     () => (routeBounds && routeBounds.pointCount >= 2 ? getNavigationRouteOfflineBounds(routeBounds) : null),
     [routeBounds],
-  );
-  const renderBackdrop = useCallback(
-    (props: BottomSheetBackdropProps) => <BottomSheetBackdrop appearsOnIndex={0} disappearsOnIndex={-1} {...props} />,
-    [],
   );
 
   if (!navigation?.navigationTrackId) return null;
@@ -43,6 +33,28 @@ export default function NavigationControls() {
     : activeNavigation.hasNavigationStarted
       ? activeNavigation.resumeNavigationLabel
       : activeNavigation.startNavigationLabel;
+  const actionLabels =
+    language === 'russian'
+      ? {
+          toggle: activeNavigation.isNavigationActive
+            ? 'Пауза'
+            : activeNavigation.hasNavigationStarted
+              ? 'Далее'
+              : 'Старт',
+          finish: 'Завершить',
+          route: activeNavigation.isNavigationRouteVisible ? 'Скрыть трек' : 'Показать трек',
+          offlineMap: 'Скачать',
+        }
+      : {
+          toggle: activeNavigation.isNavigationActive
+            ? 'Pause'
+            : activeNavigation.hasNavigationStarted
+              ? 'Resume'
+              : 'Start',
+          finish: 'Finish',
+          route: activeNavigation.isNavigationRouteVisible ? 'Hide route' : 'Show route',
+          offlineMap: 'Download',
+        };
 
   async function openOfflineMapDownloader() {
     if (!routeOfflineBounds) return;
@@ -53,91 +65,87 @@ export default function NavigationControls() {
     } catch {
       // Use the route bounds when the map view is not ready to report its viewport.
     }
-    navigationModalRef.current?.dismiss();
     activeNavigation.onDownloadOfflineMap(visibleBounds ?? routeOfflineBounds, centerCoordinate);
   }
 
   return (
-    <>
-      <View style={styles.navigationLauncher} testID="navigation-launcher">
+    <View style={styles.navigationActions} testID="navigation-actions">
+      <View style={styles.navigationAction}>
+        <Text numberOfLines={1} style={styles.actionLabel}>
+          {actionLabels.toggle}
+        </Text>
         <MapControlButton
-          testID="open-navigation-controls"
-          androidIcon="navigation"
+          testID="toggle-navigation-active"
+          buttonSize={ACTIVITY_HEADER_BUTTON_SIZE}
+          iconSize={24}
+          androidIcon={activeNavigation.isNavigationActive ? 'pause' : 'play'}
           androidAppearance="light"
-          iosSymbol="location.north.line"
-          accessibilityLabel={labels.openNavigation}
-          onPress={() => navigationModalRef.current?.present()}
+          iosSymbol={activeNavigation.isNavigationActive ? 'pause.fill' : 'play.fill'}
+          accessibilityLabel={navigationToggleLabel}
+          onPress={activeNavigation.onToggleNavigationActive}
           selected={activeNavigation.isNavigationActive}
         />
       </View>
-      <BottomSheetModal
-        ref={navigationModalRef}
-        index={0}
-        snapPoints={['72%']}
-        enableDynamicSizing={false}
-        backdropComponent={renderBackdrop}
-        handleStyle={{ backgroundColor: colors.surface, borderTopLeftRadius: 18, borderTopRightRadius: 18 }}
-        backgroundStyle={{ backgroundColor: colors.surface }}
-        handleIndicatorStyle={{ backgroundColor: colors.primary }}>
-        <BottomSheetScrollView contentContainerStyle={styles.navigationSheet} testID="navigation-modal">
-          <Text variant="headlineSmall" style={{ color: colors.onSurface }}>
-            {labels.modalTitle}
+      <View style={styles.navigationAction}>
+        <Text numberOfLines={1} style={styles.actionLabel}>
+          {actionLabels.finish}
+        </Text>
+        <MapControlButton
+          testID="finish-route-navigation"
+          buttonSize={ACTIVITY_HEADER_BUTTON_SIZE}
+          iconSize={24}
+          androidIcon="close"
+          androidAppearance="light"
+          iosSymbol="xmark"
+          accessibilityLabel={activeNavigation.finishNavigationLabel}
+          onPress={activeNavigation.onFinishNavigation}
+        />
+      </View>
+      <View style={styles.navigationAction}>
+        <Text numberOfLines={1} style={styles.actionLabel}>
+          {actionLabels.route}
+        </Text>
+        <MapControlButton
+          testID="toggle-imported-route-visibility"
+          buttonSize={ACTIVITY_HEADER_BUTTON_SIZE}
+          iconSize={24}
+          androidIcon={activeNavigation.isNavigationRouteVisible ? 'map' : 'map-outline'}
+          androidAppearance="light"
+          iosSymbol="map"
+          accessibilityLabel={
+            activeNavigation.isNavigationRouteVisible
+              ? activeNavigation.hideImportedRouteLabel
+              : activeNavigation.showImportedRouteLabel
+          }
+          onPress={activeNavigation.onToggleNavigationRouteVisibility}
+          selected={activeNavigation.isNavigationRouteVisible}
+        />
+      </View>
+      {routeOfflineBounds ? (
+        <View style={styles.navigationAction}>
+          <Text numberOfLines={1} style={styles.actionLabel}>
+            {actionLabels.offlineMap}
           </Text>
-          <NavigationSettingsPanel />
-          <Divider />
-          <Text variant="titleMedium" style={{ color: colors.onSurface }}>
-            {labels.actionsTitle}
-          </Text>
-          <View style={styles.navigationActions} testID="navigation-actions">
-            <Button
-              accessibilityLabel={navigationToggleLabel}
-              icon={activeNavigation.isNavigationActive ? 'pause' : 'play'}
-              mode="contained"
-              onPress={activeNavigation.onToggleNavigationActive}
-              testID="toggle-navigation-active">
-              {navigationToggleLabel}
-            </Button>
-            <Button
-              accessibilityLabel={activeNavigation.finishNavigationLabel}
-              icon="close"
-              mode="outlined"
-              onPress={activeNavigation.onFinishNavigation}
-              testID="finish-route-navigation">
-              {activeNavigation.finishNavigationLabel}
-            </Button>
-            <Button
-              accessibilityLabel={
-                activeNavigation.isNavigationRouteVisible
-                  ? activeNavigation.hideImportedRouteLabel
-                  : activeNavigation.showImportedRouteLabel
-              }
-              icon={activeNavigation.isNavigationRouteVisible ? 'map' : 'map-outline'}
-              mode="outlined"
-              onPress={activeNavigation.onToggleNavigationRouteVisibility}
-              testID="toggle-imported-route-visibility">
-              {activeNavigation.isNavigationRouteVisible
-                ? activeNavigation.hideImportedRouteLabel
-                : activeNavigation.showImportedRouteLabel}
-            </Button>
-            {routeOfflineBounds ? (
-              <Button
-                accessibilityLabel={activeNavigation.downloadOfflineMapLabel}
-                icon="map"
-                mode="outlined"
-                onPress={() => void openOfflineMapDownloader()}
-                testID="download-offline-map-for-route">
-                {activeNavigation.downloadOfflineMapLabel}
-              </Button>
-            ) : null}
-          </View>
-        </BottomSheetScrollView>
-      </BottomSheetModal>
-    </>
+          <MapControlButton
+            testID="download-offline-map-for-route"
+            buttonSize={ACTIVITY_HEADER_BUTTON_SIZE}
+            iconSize={24}
+            androidIcon="map"
+            androidOverlayIcon="download"
+            androidAppearance="light"
+            iosSymbol="map"
+            iosOverlaySymbol="arrow.down"
+            accessibilityLabel={activeNavigation.downloadOfflineMapLabel}
+            onPress={() => void openOfflineMapDownloader()}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  navigationLauncher: { bottom: 24, left: 12, position: 'absolute' },
-  navigationSheet: { gap: 16, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 28 },
-  navigationActions: { gap: 8 },
+  navigationActions: { alignItems: 'flex-start', flexDirection: 'row', gap: 4, justifyContent: 'space-between' },
+  navigationAction: { alignItems: 'center', flex: 1, gap: 4, minWidth: 0 },
+  actionLabel: { fontSize: 11, lineHeight: 14, minHeight: 14, textAlign: 'center' },
 });

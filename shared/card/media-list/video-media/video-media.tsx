@@ -68,7 +68,7 @@ export default function VideoMedia({
         />
       )}
       {duration > 0 ? (
-        <View style={styles.duration} pointerEvents="none">
+        <View testID={testID + '-duration'} style={styles.duration} pointerEvents="none">
           <Text style={styles.overlayText}>{formatVideoDuration(duration)}</Text>
         </View>
       ) : null}
@@ -110,10 +110,10 @@ const styles = StyleSheet.create({
   duration: {
     backgroundColor: 'rgba(0, 0, 0, 0.62)',
     borderRadius: 10,
+    left: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
     position: 'absolute',
-    right: 8,
     top: 8,
   },
   controlButton: {

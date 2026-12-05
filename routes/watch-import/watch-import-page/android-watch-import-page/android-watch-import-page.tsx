@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { Button, Card, Text, useTheme } from 'react-native-paper';
+import { Button, Card, Checkbox, Text, useTheme } from 'react-native-paper';
 import { LANGUAGES } from '@const/enums';
 import { useAppSelector } from '@R/typed-hooks';
 import {
@@ -37,7 +37,9 @@ export default function AndroidWatchImportPage() {
   const [healthSyncInstallDescription, ...healthSyncAdditionalInstructions] =
     healthSyncInstall.description.split('\n\n');
   const healthConnectInstructions = healthConnect.description.split('\n\n');
-  const { error, isGranted, isRequesting, requestAccess } = useHealthConnectAccess(healthConnect.actions);
+  const { userId } = useAppSelector(({ auth }) => auth);
+  const { consentAccepted, error, isConsentLoading, isGranted, isRequesting, requestAccess, toggleConsent } =
+    useHealthConnectAccess({ ...healthConnect.actions, userId });
 
   return (
     <>
@@ -139,12 +141,27 @@ export default function AndroidWatchImportPage() {
             </Text>
             {index === 1 && (
               <>
+                <View style={styles.consentRow}>
+                  <Checkbox.Android
+                    testID="watch-import-health-connect-consent"
+                    accessibilityLabel={healthConnect.consent}
+                    accessibilityState={{ checked: consentAccepted }}
+                    aria-checked={consentAccepted}
+                    status={consentAccepted ? 'checked' : 'unchecked'}
+                    onPress={() => void toggleConsent()}
+                    disabled={isConsentLoading || isRequesting || !userId}
+                    color={colors.primary}
+                  />
+                  <Text variant="bodySmall" style={[styles.consentText, { color: colors.onSurfaceVariant }]}>
+                    {healthConnect.consent}
+                  </Text>
+                </View>
                 <View style={styles.buttonStack}>
                   <Button
                     mode="contained"
                     onPress={() => void requestAccess()}
                     loading={isRequesting}
-                    disabled={isRequesting || isGranted}
+                    disabled={isConsentLoading || isRequesting || !consentAccepted || isGranted || !userId}
                     testID="watch-import-health-connect-access">
                     {isGranted ? healthConnect.actions.accessGranted : healthConnect.actions.grantAccess}
                   </Button>
@@ -173,6 +190,8 @@ const styles = StyleSheet.create({
   sectionTitle: { marginBottom: 6 },
   bodyText: { lineHeight: 22 },
   instructionParagraph: { marginTop: 8 },
+  consentRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 4, marginTop: 14 },
+  consentText: { flex: 1, lineHeight: 19, paddingTop: 8 },
   successInstruction: { marginTop: 8, padding: 10, borderRadius: 8 },
   buttonStack: { gap: 8, marginTop: 14 },
   errorText: { marginTop: 8 },

@@ -29,6 +29,16 @@ describe('map search panel', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('ignores a blank search submitted from the keyboard', async () => {
+    await renderWithProviders(
+      <MapSearchPanel visible copy={copy} onDismiss={jest.fn()} onSelectLocation={jest.fn()} />,
+    );
+
+    screen.getByTestId('map-search-input').props.onSubmitEditing();
+
+    expect(Location.geocodeAsync).not.toHaveBeenCalled();
+  });
+
   it('shows an empty result message and keeps the panel open', async () => {
     jest.mocked(Location.geocodeAsync).mockResolvedValue([]);
     const onDismiss = jest.fn();

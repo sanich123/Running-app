@@ -1,4 +1,5 @@
 import { screen, userEvent } from '@testing-library/react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LANGUAGES } from '@const/enums';
 import { renderWithProviders } from '@T/utils/test-utils';
 import { MAPS_PAGE_COPY } from '../const';
@@ -15,15 +16,21 @@ describe('map controls', () => {
     const user = userEvent.setup();
 
     await renderWithProviders(
-      <MapControls
-        copy={copy}
-        isSatellite
-        is3d
-        onToggleMapStyle={onToggleMapStyle}
-        onTogglePitch={onTogglePitch}
-        onLocate={onLocate}
-        onSearch={onSearch}
-      />,
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, right: 0, bottom: 0, left: 0 },
+        }}>
+        <MapControls
+          copy={copy}
+          isSatellite
+          is3d
+          onToggleMapStyle={onToggleMapStyle}
+          onTogglePitch={onTogglePitch}
+          onLocate={onLocate}
+          onSearch={onSearch}
+        />
+      </SafeAreaProvider>,
     );
 
     await user.press(screen.getByTestId('toggle-map-style'));

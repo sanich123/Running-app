@@ -12,7 +12,6 @@ export default function MapTools({
   onSetPlaybackDuration,
   canZoomIn,
   canZoomOut,
-  bottomOffset,
   isDisabled = false,
 }: MapToolsProps) {
   return (
@@ -24,7 +23,6 @@ export default function MapTools({
       onMapStyleChange={onMapStyleChange}
       canZoomIn={canZoomIn}
       canZoomOut={canZoomOut}
-      bottomOffset={bottomOffset}
       isDisabled={isDisabled}
       testIdPrefix="activity-route-replay">
       <PlaybackDurationMenu

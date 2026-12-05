@@ -3,6 +3,36 @@ import { getAvatarLabel } from '../../avatar/user-avatar/utils';
 import type { ActivityKilometreSplit, ProfileType } from '@S/card/types';
 import type { ExpressionSpecification, Map as MapboxMap, Popup as MapboxPopup } from 'mapbox-gl';
 
+export const EMPTY_MAPBOX_LINE_COORDINATES: number[][] = [];
+export const EMPTY_MAPBOX_LINE_SEGMENTS: number[][][] = [];
+
+let mapboxStylesPromise: Promise<void> | undefined;
+
+export function loadMapboxStyles() {
+  if (!mapboxStylesPromise) {
+    mapboxStylesPromise = new Promise<void>((resolve, reject) => {
+      const existingLink = document.querySelector<HTMLLinkElement>('link[data-mapbox-styles]');
+      if (existingLink?.sheet) {
+        resolve();
+        return;
+      }
+
+      const stylesheet = existingLink ?? document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = '/mapbox-gl.css';
+      stylesheet.dataset.mapboxStyles = 'true';
+      stylesheet.addEventListener('load', () => resolve(), { once: true });
+      stylesheet.addEventListener('error', () => reject(new Error('Failed to load Mapbox stylesheet')), { once: true });
+      if (!existingLink) document.head.appendChild(stylesheet);
+    }).catch((error: unknown) => {
+      mapboxStylesPromise = undefined;
+      throw error;
+    });
+  }
+
+  return mapboxStylesPromise;
+}
+
 interface RouteGeoJsonFeature {
   type: 'Feature';
   properties: Record<string, never>;
@@ -65,7 +95,7 @@ export function getRouteFeatures(routeCoordinates: number[][]): RouteGeoJsonFeat
 
 export function getRouteSpeedGradient(
   routeCoordinates: number[][],
-  routeSegmentColors: string[],
+  routeSegmentColors: string[] = [],
 ): ExpressionSpecification | undefined {
   if (routeCoordinates.length < 2 || routeSegmentColors.length !== routeCoordinates.length - 1) return undefined;
 

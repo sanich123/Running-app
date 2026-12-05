@@ -4,9 +4,11 @@ import { http, HttpResponse } from 'msw';
 import type * as ReactNativeTypes from 'react-native';
 import type * as ReactNativePaperTypes from 'react-native-paper';
 import { LANGUAGES } from '@const/enums';
+import { setLastPosition } from '@R/slices/location/location';
 import { changeLanguage } from '@R/slices/settings/settings';
+import { MOCK_LOCATION } from '@T/mocks/mock-location';
 import { BASE_URL } from '@T/utils/handlers';
-import { mockStore } from '@T/utils/mock-store';
+import { mockStore, resetMockLocation } from '@T/utils/mock-store';
 import { server } from '@T/utils/server';
 import { renderWithProviders } from '@T/utils/test-utils';
 import { GROUPS_COPY, GROUP_SPORT_LABELS } from '../../const';
@@ -15,6 +17,13 @@ import GroupEventForm from './group-event-form';
 const mockErrorToast = jest.fn();
 const eventRequests: { groupId: string; body: Record<string, unknown> }[] = [];
 let eventRequestError = false;
+let mockLocationCoordinate: [number | string, number | string] = [37.61, 55.75];
+
+async function selectEventLocation(user: ReturnType<typeof userEvent.setup>) {
+  await user.press(screen.getByTestId('group-event-location-input'));
+  await user.press(screen.getByTestId('group-event-location-confirm'));
+  await waitFor(() => expect(screen.getByTestId('group-event-location-display')).toHaveProp('value', 'Gorky Park'));
+}
 
 jest.mock('react-native-paper-dates', () => {
   const ReactModule = jest.requireActual('react') as typeof ReactTypes;
@@ -76,12 +85,39 @@ jest.mock('react-native-paper-dates', () => {
   };
 });
 jest.mock('@S/error-toast/error-toast', () => ({ errorToast: (...args: unknown[]) => mockErrorToast(...args) }));
+jest.mock('./group-event-location-picker/group-event-location-picker', () => {
+  const ReactModule = jest.requireActual('react') as typeof ReactTypes;
+  const { View } = jest.requireActual('react-native') as typeof ReactNativeTypes;
+  const { Button } = jest.requireActual('react-native-paper') as typeof ReactNativePaperTypes;
+  interface MockLocationPickerProps {
+    visible: boolean;
+    initialCoordinate: [number, number];
+    onConfirm: (coordinate: [number, number], locationName: string) => void;
+  }
+  return {
+    __esModule: true,
+    default: ({ visible, initialCoordinate, onConfirm }: MockLocationPickerProps) =>
+      visible
+        ? ReactModule.createElement(
+            View,
+            { testID: 'group-event-location-picker', accessibilityLabel: initialCoordinate.join(',') },
+            ReactModule.createElement(Button, {
+              testID: 'group-event-location-confirm',
+              onPress: () => onConfirm(mockLocationCoordinate as [number, number], 'Gorky Park'),
+              children: 'Select location',
+            }),
+          )
+        : null,
+  };
+});
 
 describe('GroupEventForm', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     eventRequests.length = 0;
     eventRequestError = false;
+    mockLocationCoordinate = [37.61, 55.75];
+    mockStore.dispatch(resetMockLocation());
     server.use(
       http.post(`${BASE_URL}/groups/:groupId/events`, async ({ params, request }) => {
         eventRequests.push({
@@ -102,7 +138,7 @@ describe('GroupEventForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByTestId('group-event-title-input'), 'Sunday long run');
     await user.type(screen.getByTestId(copy.eventDescription), '  Meet by the river  ');
-    await user.type(screen.getByTestId(copy.eventLocation), '  Riverside park  ');
+    await selectEventLocation(user);
     await user.press(screen.getByTestId('group-event-submit'));
 
     await waitFor(() => expect(eventRequests).toHaveLength(1));
@@ -111,7 +147,9 @@ describe('GroupEventForm', () => {
       body: {
         title: 'Sunday long run',
         description: 'Meet by the river',
-        locationName: 'Riverside park',
+        locationName: 'Gorky Park',
+        latitude: 55.75,
+        longitude: 37.61,
         sport: 'run',
         startsAt: expect.any(String),
       },
@@ -121,6 +159,21 @@ describe('GroupEventForm', () => {
     expect(startsAt.getTime()).toBeGreaterThan(Date.now());
   });
 
+  it('sends location coordinates as numbers when the map returns numeric strings', async () => {
+    mockLocationCoordinate = ['37.61', '55.75'];
+    const copy = GROUPS_COPY[LANGUAGES.english];
+    await renderWithProviders(<GroupEventForm groupId="group-1" copy={copy} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('group-event-title-input'), 'Sunday long run');
+    await user.type(screen.getByTestId(copy.eventDescription), 'Meet by the river');
+    await selectEventLocation(user);
+    await user.press(screen.getByTestId('group-event-submit'));
+
+    await waitFor(() => expect(eventRequests).toHaveLength(1));
+    expect(eventRequests[0].body.latitude).toBe(55.75);
+    expect(eventRequests[0].body.longitude).toBe(37.61);
+  });
+
   it('shows an error when event submission fails', async () => {
     eventRequestError = true;
     const copy = GROUPS_COPY[LANGUAGES.english];
@@ -128,7 +181,7 @@ describe('GroupEventForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByTestId('group-event-title-input'), 'Sunday long run');
     await user.type(screen.getByTestId(copy.eventDescription), 'Meet by the river');
-    await user.type(screen.getByTestId(copy.eventLocation), 'Riverside park');
+    await selectEventLocation(user);
     await user.press(screen.getByTestId('group-event-submit'));
 
     await waitFor(() =>
@@ -150,7 +203,7 @@ describe('GroupEventForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByTestId('group-event-title-input'), 'Park walk');
     await user.type(screen.getByTestId(copy.eventDescription), 'A walk in the park');
-    await user.type(screen.getByTestId(copy.eventLocation), 'Central park');
+    await selectEventLocation(user);
     await user.press(screen.getByTestId('group-event-submit'));
 
     await waitFor(() => expect(eventRequests[0]?.body).toEqual(expect.objectContaining({ sport: 'walk' })));
@@ -162,7 +215,7 @@ describe('GroupEventForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByTestId('group-event-title-input'), 'Park run');
     await user.type(screen.getByTestId(copy.eventDescription), 'A run in the park');
-    await user.type(screen.getByTestId(copy.eventLocation), 'Central park');
+    await selectEventLocation(user);
     await user.press(screen.getByTestId('group-event-submit'));
 
     await waitFor(() => expect(eventRequests[0]?.body).toEqual(expect.objectContaining({ sport: 'run' })));
@@ -177,6 +230,42 @@ describe('GroupEventForm', () => {
     expect(eventRequests).toHaveLength(0);
   });
 
+  it('requires a description before submitting', async () => {
+    const copy = GROUPS_COPY[LANGUAGES.english];
+    await renderWithProviders(<GroupEventForm groupId="group-1" copy={copy} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('group-event-title-input'), 'Park run');
+    await selectEventLocation(user);
+    await user.press(screen.getByTestId('group-event-submit'));
+
+    expect(mockErrorToast).toHaveBeenCalledWith(copy.eventDescriptionInvalid);
+    expect(eventRequests).toHaveLength(0);
+  });
+
+  it('requires a selected location before submitting', async () => {
+    const copy = GROUPS_COPY[LANGUAGES.english];
+    await renderWithProviders(<GroupEventForm groupId="group-1" copy={copy} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByTestId('group-event-title-input'), 'Park run');
+    await user.type(screen.getByTestId(copy.eventDescription), 'A run in the park');
+    await user.press(screen.getByTestId('group-event-submit'));
+
+    expect(mockErrorToast).toHaveBeenCalledWith(copy.eventLocationInvalid);
+    expect(eventRequests).toHaveLength(0);
+  });
+
+  it('uses the last known location as the map starting point', async () => {
+    mockStore.dispatch(setLastPosition(MOCK_LOCATION));
+    const copy = GROUPS_COPY[LANGUAGES.english];
+    await renderWithProviders(<GroupEventForm groupId="group-1" copy={copy} />);
+    await userEvent.press(screen.getByTestId('group-event-location-input'));
+
+    expect(screen.getByTestId('group-event-location-picker')).toHaveProp(
+      'accessibilityLabel',
+      `${MOCK_LOCATION.coords.longitude},${MOCK_LOCATION.coords.latitude}`,
+    );
+  });
+
   it('rejects a date that has passed since the form opened', async () => {
     const now = Date.now();
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(now);
@@ -187,7 +276,7 @@ describe('GroupEventForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByTestId('group-event-title-input'), 'Park run');
     await user.type(screen.getByTestId(copy.eventDescription), 'A run in the park');
-    await user.type(screen.getByTestId(copy.eventLocation), 'Central park');
+    await selectEventLocation(user);
     await user.press(screen.getByTestId('group-event-submit'));
     nowSpy.mockRestore();
 
@@ -201,7 +290,7 @@ describe('GroupEventForm', () => {
     const user = userEvent.setup();
     await user.type(screen.getByTestId('group-event-title-input'), 'Park run');
     await user.type(screen.getByTestId(copy.eventDescription), 'A run in the park');
-    await user.type(screen.getByTestId(copy.eventLocation), 'Central park');
+    await selectEventLocation(user);
     await user.type(screen.getByTestId('group-event-distance-input'), '501');
     await user.press(screen.getByTestId('group-event-submit'));
 
@@ -223,7 +312,7 @@ describe('GroupEventForm', () => {
     await user.type(screen.getByTestId('group-event-title-input'), 'Park run');
     await user.type(screen.getByTestId('group-event-distance-input'), '4,5');
     await user.type(screen.getByTestId(copy.eventDescription), '  Meet by the river  ');
-    await user.type(screen.getByTestId(copy.eventLocation), '  Riverside park  ');
+    await selectEventLocation(user);
     await user.press(screen.getByTestId('group-event-submit'));
 
     await waitFor(() => expect(eventRequests).toHaveLength(1));
@@ -234,7 +323,9 @@ describe('GroupEventForm', () => {
         sport: 'run',
         distanceKm: 4.5,
         description: 'Meet by the river',
-        locationName: 'Riverside park',
+        locationName: 'Gorky Park',
+        latitude: 55.75,
+        longitude: 37.61,
         startsAt: startsAt.toISOString(),
       }),
     });

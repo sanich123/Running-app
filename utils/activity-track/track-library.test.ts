@@ -3,11 +3,14 @@ import {
   deleteSavedActivityTrack,
   encodeActivityLocationsAsGpx,
   getSavedActivityTrackFile,
+  getSavedActivityTrackMetadata,
   getSavedActivityTracksStorageBytes,
   listSavedActivityTracks,
   readSavedActivityTrack,
+  readSavedActivityNavigationGuidance,
   renameSavedActivityTrack,
   saveActivityTrack,
+  saveActivityNavigationGuidance,
 } from './track-library';
 import type { ActivityLocation } from '@S/card/types';
 
@@ -138,6 +141,7 @@ describe('activity track library', () => {
     expect(mockFiles.__mockFiles.get('file:///documents/runich-tracks/activity-run-1.fit')).toMatch(/^\d+,/);
     await expect(readSavedActivityTrack(track.id)).resolves.toHaveLength(2);
     await expect(listSavedActivityTracks()).resolves.toEqual([track]);
+    await expect(getSavedActivityTrackMetadata(track.id)).resolves.toEqual(track);
   });
 
   it('uses a default title and rejects a route with fewer than two valid points', async () => {
@@ -210,10 +214,18 @@ describe('activity track library', () => {
     await expect(getSavedActivityTrackFile(track.id, 'gpx')).resolves.toMatchObject({
       uri: `file:///documents/runich-tracks/${track.id}.gpx`,
     });
+    await saveActivityNavigationGuidance(track.id, {
+      fingerprint: 'route-hash',
+      costing: 'pedestrian',
+      language: 'ru-RU',
+      cues: [],
+    });
+    expect(mockFiles.__mockFiles.has(`file:///documents/runich-tracks/${track.id}.navigation.json`)).toBe(true);
     await expect(deleteSavedActivityTrack(track.id)).resolves.toEqual([]);
     expect(mockFiles.__mockFiles.has(`file:///documents/runich-tracks/${track.id}.json`)).toBe(false);
     expect(mockFiles.__mockFiles.has(`file:///documents/runich-tracks/${track.id}.gpx`)).toBe(false);
     expect(mockFiles.__mockFiles.has(`file:///documents/runich-tracks/${track.id}.fit`)).toBe(false);
+    expect(mockFiles.__mockFiles.has(`file:///documents/runich-tracks/${track.id}.navigation.json`)).toBe(false);
   });
 
   it('reports device storage usage and clears all tracks and files', async () => {
@@ -232,6 +244,37 @@ describe('activity track library', () => {
     expect(mockStorage.__mockStorage.get(TRACK_INDEX_KEY)).toBe('[]');
     expect(mockFiles.__mockFiles.has(`file:///documents/runich-tracks/${track.id}.json`)).toBe(false);
     await expect(listSavedActivityTracks()).resolves.toEqual([]);
+  });
+
+  it('stores local navigation guidance beside its source track and clears it with the track library', async () => {
+    const track = await saveActivityTrack({
+      activityId: 'run-guidance',
+      title: 'Navigation track',
+      date: '2026-10-29T06:00:00.000Z',
+      locations,
+    });
+    const guidance = {
+      fingerprint: 'route-hash',
+      costing: 'pedestrian' as const,
+      language: 'ru-RU' as const,
+      cues: [
+        {
+          id: 'turn-1',
+          coordinate: [37.6, 55.7] as [number, number],
+          distanceAlongRouteMeters: 80,
+          direction: 'right' as const,
+          instruction: 'Поворот направо.',
+          voiceInstruction: 'Поверните направо.',
+          source: 'valhalla' as const,
+        },
+      ],
+    };
+
+    await saveActivityNavigationGuidance(track.id, guidance);
+    await expect(readSavedActivityNavigationGuidance(track.id)).resolves.toEqual(guidance);
+    await expect(readSavedActivityNavigationGuidance('missing')).resolves.toBeNull();
+    await deleteAllSavedActivityTracks();
+    await expect(readSavedActivityNavigationGuidance(track.id)).resolves.toBeNull();
   });
 
   it('clears an empty track index when the directory has not been created', async () => {

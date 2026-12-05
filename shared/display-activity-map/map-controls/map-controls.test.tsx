@@ -28,14 +28,11 @@ describe('activity map controls', () => {
       </SafeAreaProvider>,
     );
 
-    expect(screen.getByTestId('activity-route-style-satellite').props.accessibilityState).toMatchObject({
+    expect(screen.getByTestId('activity-route-style-toggle').props.accessibilityState).toMatchObject({
       selected: true,
     });
-    expect(screen.getByTestId('activity-route-style-map').props.accessibilityState).toMatchObject({
-      selected: false,
-    });
 
-    await user.press(screen.getByTestId('activity-route-style-map'));
+    await user.press(screen.getByTestId('activity-route-style-toggle'));
     await user.press(screen.getByTestId('activity-route-zoom-in'));
     await user.press(screen.getByTestId('activity-route-zoom-out'));
 

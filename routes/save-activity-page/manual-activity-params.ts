@@ -18,10 +18,21 @@ interface ManualActivitySearchParams {
   title?: string | string[];
   description?: string | string[];
   sport?: string | string[];
+  equipmentId?: string | string[];
   emotion?: string | string[];
   visibility?: string | string[];
   hideMap?: string | string[];
   hasMapPhoto?: string | string[];
+  importedRouteJournalId?: string | string[];
+}
+
+interface ImportedActivityRouteParams {
+  routeJournalId: string;
+  distance: string;
+  date?: string;
+  hours?: string;
+  minutes?: string;
+  seconds?: string;
 }
 
 function getFirstParam(value: string | string[] | undefined) {
@@ -65,10 +76,12 @@ function getManualActivityParams(params: ManualActivitySearchParams) {
     title: limitText(getFirstParam(params.title) ?? '', ACTIVITY_INPUT_LIMITS.title),
     description: limitText(getFirstParam(params.description) ?? '', ACTIVITY_INPUT_LIMITS.description),
     sport: (getFirstParam(params.sport) ?? SPORTS_BTNS_VALUES.run) as SPORTS_BTNS_VALUES,
+    equipmentId: getFirstParam(params.equipmentId),
     emotion: (getFirstParam(params.emotion) ?? EMOTIONS_BTNS_VALUES.normal) as EMOTIONS_BTNS_VALUES,
     visibility: getActivityVisibility(params.visibility),
     hideMap: getFirstParam(params.hideMap) === 'true',
     hasMapPhoto: getFirstParam(params.hasMapPhoto) === 'true',
+    importedRouteJournalId: getFirstParam(params.importedRouteJournalId),
   };
 }
 
@@ -94,10 +107,28 @@ export function useSetManualActivityParams() {
     setManualHours: (hours: string) => setParams({ manualHours: hours }),
     setManualMinutes: (minutes: string) => setParams({ manualMinutes: minutes }),
     setManualSeconds: (seconds: string) => setParams({ manualSeconds: seconds }),
+    setImportedRouteJournalId: (routeJournalId: string) => setParams({ importedRouteJournalId: routeJournalId }),
+    setImportedActivityRoute: ({
+      routeJournalId,
+      distance,
+      date,
+      hours,
+      minutes,
+      seconds,
+    }: ImportedActivityRouteParams) =>
+      setParams({
+        importedRouteJournalId: routeJournalId,
+        manualDistance: distance,
+        ...(date ? { manualDate: date } : {}),
+        ...(hours === undefined ? {} : { manualHours: hours }),
+        ...(minutes === undefined ? {} : { manualMinutes: minutes }),
+        ...(seconds === undefined ? {} : { manualSeconds: seconds }),
+      }),
     setTitle: (title: string) => setParams({ title: limitText(title, ACTIVITY_INPUT_LIMITS.title) }),
     setDescription: (description: string) =>
       setParams({ description: limitText(description, ACTIVITY_INPUT_LIMITS.description) }),
     setSport: (sport: string) => setParams({ sport }),
+    setEquipmentId: (equipmentId: string) => setParams({ equipmentId }),
     setEmotion: (emotion: string) => setParams({ emotion }),
     setVisibility: (visibility: ActivityVisibility) => setParams({ visibility }),
     setHideMap: (hideMap: boolean) => setParams({ hideMap: String(hideMap) }),

@@ -78,4 +78,43 @@ describe('MigrationStatus', () => {
 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the generic failure copy when the server job has no error message', async () => {
+    await renderWithProviders(
+      <MigrationStatus
+        state={{
+          ...initialState,
+          isInitial: false,
+          isServerFailed: true,
+          job: {
+            jobId: 'failed-job',
+            source: 'strava',
+            status: 'failed',
+            uploadBytesReceived: 0,
+            uploadBytesTotal: 0,
+            queuePosition: null,
+            queueAhead: 0,
+            queueSize: 0,
+            totalActivities: 0,
+            processedActivities: 0,
+            importedActivities: 0,
+            skippedActivities: 0,
+            errorMessage: null,
+            createdAt: new Date().toISOString(),
+            startedAt: null,
+            finishedAt: new Date().toISOString(),
+          },
+        }}
+        copy={copy}
+        isProcessing={false}
+        isCancelAvailable={false}
+        isForegroundUploadSession={false}
+        onChooseArchive={jest.fn()}
+        onCancel={jest.fn()}
+        onDismissError={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText(copy.failed)).toBeOnTheScreen();
+  });
 });

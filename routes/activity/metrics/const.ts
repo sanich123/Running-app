@@ -4,7 +4,11 @@ export const MAP_METRICS = {
   [LANGUAGES.english]: {
     time: 'Time',
     pace: 'Pace',
+    currentPace: 'Current pace',
+    averagePace: 'Avg. pace',
     speed: 'Speed',
+    currentSpeed: 'Current speed',
+    averageSpeed: 'Avg. speed',
     steps: 'Steps',
     cadence: 'Cadence',
     lastKm: 'Last km',
@@ -18,7 +22,11 @@ export const MAP_METRICS = {
   [LANGUAGES.russian]: {
     time: 'Время',
     pace: 'Темп',
+    currentPace: 'Темп сейчас',
+    averagePace: 'Средний темп',
     speed: 'Скорость',
+    currentSpeed: 'Скорость сейчас',
+    averageSpeed: 'Средняя скорость',
     steps: 'Шаги',
     cadence: 'Каденс',
     lastKm: 'Последний км',

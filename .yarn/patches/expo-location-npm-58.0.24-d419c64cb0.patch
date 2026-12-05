@@ -1,5 +1,5 @@
 diff --git a/android/build.gradle b/android/build.gradle
-index bb16a37e580ad689ffacedf88bb5b3f8af02ad9a..834f186fef39b45ad2d1d247c34473375cf1758a 100644
+index 4ff6928ca0cd2a8455c3ef0c525f3ead12590e81..77ae292f9dec9afba0c9011e6e5d64715eba9da1 100644
 --- a/android/build.gradle
 +++ b/android/build.gradle
 @@ -17,5 +17,6 @@ android {
@@ -62,7 +62,7 @@ index 2a8f0f138193aea83c240d49dd82cde8924d734e..dd5d986ff3a1cd81c1009f52c822edd3
  
      // Decorator for Permissions.getPermissionsWithPermissionsManager, for use in Kotlin coroutines
 diff --git a/android/src/main/java/expo/modules/location/LocationModule.kt b/android/src/main/java/expo/modules/location/LocationModule.kt
-index 9bd212fe4e395dfdb9bde2164f2222e04e64c17f..3cc765433c201dd67c696b0858cc936a2209ea11 100644
+index 342934adad8bcf2f173bbc77505046ce61780a33..0cdc2875e0914b5a3d911c27cd4891179ab7ad1d 100644
 --- a/android/src/main/java/expo/modules/location/LocationModule.kt
 +++ b/android/src/main/java/expo/modules/location/LocationModule.kt
 @@ -1,6 +1,7 @@
@@ -98,16 +98,16 @@ index 9bd212fe4e395dfdb9bde2164f2222e04e64c17f..3cc765433c201dd67c696b0858cc936a
  import expo.modules.core.interfaces.ActivityEventListener
  import expo.modules.core.interfaces.services.UIManager
  import expo.modules.interfaces.taskManager.TaskManagerInterface
-@@ -76,6 +85,8 @@ import kotlin.coroutines.suspendCoroutine
- import kotlin.math.abs
+@@ -78,6 +87,8 @@ import kotlin.math.abs
+ private class LocationWatch(val request: LocationRequest, val callback: LocationCallback)
  
  class LocationModule : Module(), SensorEventListener, ActivityEventListener {
 +  private data class LocationWithProvider(val location: Location, val provider: String)
 +
    private var mGeofield: GeomagneticField? = null
-   private val mLocationCallbacks = HashMap<Int, LocationCallback>()
-   private val mLocationRequests = HashMap<Int, LocationRequest>()
-@@ -414,6 +425,14 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+   private val mLocationWatches = HashMap<Int, LocationWatch>()
+   private var mPendingLocationRequests = ArrayList<LocationActivityResultListener>()
+@@ -415,6 +426,14 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
      } ?: throw NoPermissionsModuleException()
    }
  
@@ -122,7 +122,7 @@ index 9bd212fe4e395dfdb9bde2164f2222e04e64c17f..3cc765433c201dd67c696b0858cc936a
    private fun getProviderStatus(): LocationProviderStatus {
      val manager = mContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
  
-@@ -466,8 +485,8 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+@@ -467,8 +486,8 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
      }
      val lastKnownLocation = getLastKnownLocation() ?: return null
  
@@ -133,7 +133,7 @@ index 9bd212fe4e395dfdb9bde2164f2222e04e64c17f..3cc765433c201dd67c696b0858cc936a
      }
      return null
    }
-@@ -487,6 +506,14 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+@@ -488,6 +507,14 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
        promise.reject(LocationUnauthorizedException())
        return
      }
@@ -373,7 +373,7 @@ index a838c799b1e1d37fe8d6e29179f7287ad668f705..c158a64760383117f231b6d66279ab5c
  }
  
 diff --git a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index 8c129fc7605d217fd73c6648c0168a142857a1cc..a8d2dc0573ad605bdce3108eeca9998509e4fcf8 100644
+index cec619a313dbd71b9702932220d1304b19ae5c76..90e22977be37a8c7e131303ac664affb086a7220 100644
 --- a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -1,6 +1,7 @@
@@ -569,7 +569,7 @@ index 8c129fc7605d217fd73c6648c0168a142857a1cc..a8d2dc0573ad605bdce3108eeca99985
        it.cancel()
      }
    }
-@@ -302,7 +434,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -317,7 +449,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
        // Some devices may broadcast the same location multiple times (mostly twice)
        // so we're filtering out these locations.
        if (timestamp > sLastTimestamp) {
@@ -578,7 +578,7 @@ index 8c129fc7605d217fd73c6648c0168a142857a1cc..a8d2dc0573ad605bdce3108eeca99985
          data.add(bundle)
          sLastTimestamp = timestamp
          lastReported = location
-@@ -317,7 +449,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -332,7 +464,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    private fun deferLocations(locations: List<Location>) {
      val size = mDeferredLocations.size
      var lastLocation = if (size > 0) {
@@ -587,7 +587,7 @@ index 8c129fc7605d217fd73c6648c0168a142857a1cc..a8d2dc0573ad605bdce3108eeca99985
      } else {
        mLastReportedLocation
      }
-@@ -326,8 +458,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -341,8 +473,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
          mDeferredDistance += abs(location.distanceTo(lastLocation)).toDouble()
        }
        lastLocation = location
@@ -597,7 +597,7 @@ index 8c129fc7605d217fd73c6648c0168a142857a1cc..a8d2dc0573ad605bdce3108eeca99985
    }
  
    private fun maybeReportDeferredLocations() {
-@@ -336,20 +468,21 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -351,20 +483,21 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      }
      val context = context.applicationContext
      val data: MutableList<PersistableBundle> = ArrayList()
@@ -622,7 +622,7 @@ index 8c129fc7605d217fd73c6648c0168a142857a1cc..a8d2dc0573ad605bdce3108eeca99985
        mDeferredDistance = 0.0
        mDeferredLocations.clear()
  
-@@ -367,8 +500,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -382,8 +515,8 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
        // Don't defer location updates when the activity is in foreground state.
        return true
      }

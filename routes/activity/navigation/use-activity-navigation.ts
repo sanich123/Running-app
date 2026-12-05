@@ -6,6 +6,7 @@ import { MAPS_PAGE_COPY, type OfflineBounds } from '@Routes/maps-page/const';
 import { ACTIVITY_SETTINGS } from '../activity-settings/const';
 import { NAVIGATION_SETTINGS_COPY } from '../navigation-settings/const';
 import useNavigationAlerts from './use-navigation-alerts';
+import useNavigationGuidance from './use-navigation-guidance';
 import useNavigationRoute from './use-navigation-route';
 import type { ActivityNavigationContextValue } from '../navigation-context';
 
@@ -44,7 +45,11 @@ export default function useActivityNavigation(isLocationReady: boolean) {
   const hasNavigationStarted = Boolean(activeNavigationSession?.hasStarted);
   const isNavigationRouteVisible = Boolean(navigationTrackId && hiddenNavigationTrackId !== navigationTrackId);
   const isRecording = activityStatus === STATUSES.started || activityStatus === STATUSES.continued;
-  const { route: activeNavigationRoute, currentPosition } = useNavigationRoute({
+  const {
+    route: activeNavigationRoute,
+    trackSport,
+    currentPosition,
+  } = useNavigationRoute({
     navigationTrackId,
     isNavigationActive,
     isLocationReady,
@@ -63,6 +68,18 @@ export default function useActivityNavigation(isLocationReady: boolean) {
     language,
     activityVoiceIdentifier,
     navigationHapticsEnabled,
+  });
+
+  const navigationGuidance = useNavigationGuidance({
+    navigationTrackId,
+    navigationRoute: activeNavigationRoute,
+    trackSport,
+    currentPosition,
+    isNavigationActive,
+    navigationAlertsMuted,
+    navigationAlertDistanceMeters,
+    language,
+    activityVoiceIdentifier,
   });
 
   const toggleNavigation = useCallback(() => {
@@ -85,6 +102,10 @@ export default function useActivityNavigation(isLocationReady: boolean) {
     () => ({
       navigationTrackId,
       navigationRoute: activeNavigationRoute,
+      navigationManeuvers: navigationGuidance.cues,
+      nextNavigationManeuver: navigationGuidance.nextCue,
+      nextNavigationManeuverDistanceMeters: navigationGuidance.distanceToNextCueMeters,
+      navigationProgressMeters: navigationGuidance.progressMeters,
       isNavigationActive,
       hasNavigationStarted,
       isNavigationRouteVisible,
@@ -112,6 +133,10 @@ export default function useActivityNavigation(isLocationReady: boolean) {
       isNavigationRouteVisible,
       language,
       navigationTrackId,
+      navigationGuidance.cues,
+      navigationGuidance.distanceToNextCueMeters,
+      navigationGuidance.nextCue,
+      navigationGuidance.progressMeters,
       openOfflineMapDownloader,
       toggleNavigation,
       toggleNavigationRouteVisibility,

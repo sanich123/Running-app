@@ -7,6 +7,8 @@ import type {
   CreateGroupPostRequest,
   GroupDetails,
   GroupEvent,
+  GroupEventDetails,
+  GroupEventDetailsQuery,
   GroupEventsQuery,
   GroupMember,
   GroupPage,
@@ -16,8 +18,13 @@ import type {
   GroupPost,
   GroupSummary,
   GroupsQuery,
+  InviteGroupMembersRequest,
+  InviteGroupMembersResult,
+  RespondToGroupInvitationRequest,
+  RespondToGroupInvitationResult,
   UpdateGroupRequest,
   UpdateGroupMemberRequest,
+  UpdateGroupEventAttendanceRequest,
 } from './types';
 
 const groupsRoute = Routes.groups;
@@ -87,6 +94,10 @@ const groupsApi = runichApi.injectEndpoints({
       query: ({ groupId, period }) => `/${groupsRoute}/${groupId}/events${createSearchParams({ period })}`,
       providesTags: [Tags.groups],
     }),
+    getGroupEvent: query<GroupEventDetails, GroupEventDetailsQuery>({
+      query: ({ groupId, eventId }) => `/${groupsRoute}/${groupId}/events/${eventId}`,
+      providesTags: [Tags.groups],
+    }),
     getGroupEventsInfinite: infiniteQuery<GroupPage<GroupEvent>, GroupEventsQuery, string>({
       infiniteQueryOptions: {
         initialPageParam: '',
@@ -128,6 +139,22 @@ const groupsApi = runichApi.injectEndpoints({
       }),
       invalidatesTags: [Tags.groups],
     }),
+    inviteGroupMembers: mutation<InviteGroupMembersResult, InviteGroupMembersRequest>({
+      query: ({ groupId, inviteeUserIds }) => ({
+        url: `/${groupsRoute}/${groupId}/invitations`,
+        method: Methods.post,
+        body: { inviteeUserIds },
+      }),
+      invalidatesTags: [Tags.groups, Tags.notifications],
+    }),
+    respondToGroupInvitation: mutation<RespondToGroupInvitationResult, RespondToGroupInvitationRequest>({
+      query: ({ groupId, notificationId, status }) => ({
+        url: `/${groupsRoute}/${groupId}/invitations/${notificationId}`,
+        method: Methods.patch,
+        body: { status },
+      }),
+      invalidatesTags: [Tags.groups, Tags.notifications],
+    }),
     createGroupPost: mutation<{ id: string }, CreateGroupPostRequest>({
       query: ({ groupId, text, photoAssetId }) => ({
         url: `/${groupsRoute}/${groupId}/posts`,
@@ -140,6 +167,17 @@ const groupsApi = runichApi.injectEndpoints({
       query: ({ groupId, ...body }) => ({ url: `/${groupsRoute}/${groupId}/events`, method: Methods.post, body }),
       invalidatesTags: [Tags.groups],
     }),
+    updateGroupEventAttendance: mutation<
+      { status: UpdateGroupEventAttendanceRequest['status'] },
+      UpdateGroupEventAttendanceRequest
+    >({
+      query: ({ groupId, eventId, status }) => ({
+        url: `/${groupsRoute}/${groupId}/events/${eventId}/attendance`,
+        method: Methods.put,
+        body: { status },
+      }),
+      invalidatesTags: [Tags.groups],
+    }),
   }),
 });
 
@@ -148,6 +186,7 @@ export const {
   useGetGroupByIdQuery,
   useGetGroupMembersQuery,
   useGetGroupEventsQuery,
+  useGetGroupEventQuery,
   useGetGroupMembersInfiniteInfiniteQuery: useGetGroupMembersInfiniteQuery,
   useGetGroupMonthlyStatisticsInfiniteInfiniteQuery: useGetGroupMonthlyStatisticsInfiniteQuery,
   useGetGroupPostsInfiniteInfiniteQuery: useGetGroupPostsInfiniteQuery,
@@ -158,6 +197,9 @@ export const {
   useJoinGroupMutation,
   useLeaveGroupMutation,
   useUpdateGroupMemberMutation,
+  useInviteGroupMembersMutation,
+  useRespondToGroupInvitationMutation,
   useCreateGroupPostMutation,
   useCreateGroupEventMutation,
+  useUpdateGroupEventAttendanceMutation,
 } = groupsApi;

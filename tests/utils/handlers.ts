@@ -57,6 +57,7 @@ import { addUser } from './endpoints/user';
 export const BASE_URL = process.env.EXPO_PUBLIC_BASE_URL ?? 'http://localhost:3000';
 
 export const handlers = [
+  http.get(`${BASE_URL}/equipment`, () => HttpResponse.json([])),
   http.get(`${BASE_URL}/groups`, ({ request }) => {
     const scope = new URL(request.url).searchParams.get('scope');
     return HttpResponse.json(scope === 'mine' ? [] : [MOCK_GROUP_DETAILS]);

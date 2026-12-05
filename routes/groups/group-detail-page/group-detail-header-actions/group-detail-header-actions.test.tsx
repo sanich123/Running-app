@@ -13,11 +13,12 @@ import type { GroupDetails } from '@R/services/groups/types';
 import type { AppStore } from '@T/utils/mock-store';
 
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 const mockReplace = jest.fn();
 const mockSuccessToast = jest.fn();
 const mockErrorToast = jest.fn();
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, push: mockPush, replace: mockReplace }) }));
 jest.mock('@S/success-toast/success-toast', () => ({
   successToast: (...args: unknown[]) => mockSuccessToast(...args),
 }));
@@ -56,6 +57,7 @@ describe('GroupDetailHeaderActions', () => {
     expect(screen.getByText(String(group.pendingRequestCount))).toBeOnTheScreen();
     await user.press(screen.getByLabelText(copy.manageRequests));
     await user.press(screen.getByTestId('group-create-content-header-button'));
+    await user.press(screen.getByText(copy.createEvent));
     await user.press(screen.getByLabelText(copy.groupActions));
     await user.press(screen.getByText(copy.deleteGroup));
     expect(screen.getByText(copy.deleteGroupTitle)).toBeOnTheScreen();
@@ -66,7 +68,7 @@ describe('GroupDetailHeaderActions', () => {
       expect(mockReplace).toHaveBeenCalledWith('/groups');
     });
     expect(mockPush).toHaveBeenCalledWith(`/groups/${group.id}/requests`);
-    expect(mockPush).toHaveBeenCalledWith(`/groups/${group.id}/create-content`);
+    expect(mockPush).toHaveBeenCalledWith(`/groups/${group.id}/create-content?mode=event`);
     expect(mockSuccessToast).toHaveBeenCalledWith(copy.groupDeleted);
   });
 
@@ -76,5 +78,39 @@ describe('GroupDetailHeaderActions', () => {
     });
 
     expect(screen.queryByLabelText(GROUPS_COPY[LANGUAGES.english].manageRequests)).toBeNull();
+  });
+
+  it('lets an active Android member leave from the group actions menu', async () => {
+    let leftGroupId: string | undefined;
+    const activeMemberGroup = {
+      ...group,
+      isOwner: false,
+      canManage: false,
+      currentMembership: {
+        status: 'active' as const,
+        role: 'member' as const,
+        notificationPreference: 'all' as const,
+        feedPreference: 'all' as const,
+      },
+    };
+    server.use(
+      http.delete(`${BASE_URL}/groups/${activeMemberGroup.id}/membership`, () => {
+        leftGroupId = activeMemberGroup.id;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    await renderWithProviders(<GroupDetailHeaderActions group={activeMemberGroup} isActiveMember />, {
+      store: groupStore,
+    });
+    const user = userEvent.setup();
+    const copy = GROUPS_COPY[LANGUAGES.english];
+
+    await user.press(screen.getByLabelText(copy.groupActions));
+    await user.press(screen.getByText(copy.leave));
+
+    await waitFor(() => {
+      expect(leftGroupId).toBe(activeMemberGroup.id);
+      expect(mockBack).toHaveBeenCalledTimes(1);
+    });
   });
 });

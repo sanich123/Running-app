@@ -31,6 +31,7 @@ export enum Tags {
   adminUsers = 'adminUsers',
   adminAccessAudit = 'adminAccessAudit',
   groups = 'groups',
+  equipment = 'equipment',
 }
 
 export enum Methods {
@@ -62,6 +63,7 @@ export enum Routes {
   moderation = 'moderation',
   admin = 'admin',
   groups = 'groups',
+  equipment = 'equipment',
 }
 
 export const API_NAME = 'runnichApi';

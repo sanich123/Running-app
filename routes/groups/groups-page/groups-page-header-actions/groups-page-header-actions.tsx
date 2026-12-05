@@ -9,10 +9,19 @@ export default function GroupsPageHeaderActions() {
   const { colors } = useTheme();
   const router = useRouter();
   const { language } = useAppSelector(({ settings }) => settings);
-  const { create } = GROUPS_COPY[language];
+  const { create, search } = GROUPS_COPY[language];
 
   return (
     <View style={styles.headerActions}>
+      <IconButton
+        icon={getHeaderIconSource('magnify', 'magnifyingglass', colors.onSurface)}
+        iconColor={Platform.OS === 'ios' ? colors.onSurface : colors.primary}
+        accessibilityLabel={search}
+        onPress={() => router.push('/groups/search' as never)}
+        size={HEADER_ICON_SIZE}
+        style={styles.headerActionButton}
+        testID="groups-search-button"
+      />
       <IconButton
         icon={getHeaderIconSource('plus', 'plus', colors.onSurface)}
         iconColor={Platform.OS === 'ios' ? colors.onSurface : colors.primary}

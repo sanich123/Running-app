@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Text, useTheme } from 'react-native-paper';
 import { SPORTS_BTNS_VALUES } from '@const/sports';
@@ -36,55 +37,53 @@ export default function CreateGroupPage() {
   const { sports, privacy } = options;
 
   return (
-    <KeyboardAvoidingView
+    <KeyboardAwareScrollView
+      keyboardShouldPersistTaps="handled"
+      bottomOffset={24}
       style={[styles.screen, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingBottom: Platform.OS === 'ios' ? insets.bottom + 72 : 32 }]}
-        keyboardShouldPersistTaps="handled">
-        <Text variant="headlineSmall" style={styles.heading}>
-          {createIntroTitle}
-        </Text>
-        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-          {createIntroText}
-        </Text>
+      contentContainerStyle={[styles.content, { paddingBottom: Platform.OS === 'ios' ? insets.bottom + 72 : 32 }]}>
+      <Text variant="headlineSmall" style={styles.heading}>
+        {createIntroTitle}
+      </Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+        {createIntroText}
+      </Text>
 
-        <GroupPhotoPicker onPhotoAssetChange={setPhotoAssetId} onUploadingChange={setIsUploadingPhoto} />
-        <GroupDetailsFields details={details} onChange={setDetails} />
-        <GroupOptionsFields options={options} onChange={setOptions} />
+      <GroupPhotoPicker onPhotoAssetChange={setPhotoAssetId} onUploadingChange={setIsUploadingPhoto} />
+      <GroupDetailsFields details={details} onChange={setDetails} />
+      <GroupOptionsFields options={options} onChange={setOptions} />
 
-        <Button
-          mode="contained"
-          testID="create-group-submit"
-          onPress={async () => {
-            if (!name.trim()) {
-              return errorToast(nameRequired);
-            }
-            if (!sports.length) {
-              return errorToast(chooseSport);
-            }
-            try {
-              const group = await createGroup({
-                name: name.trim(),
-                description: description.trim() || undefined,
-                locationName: locationName.trim() || undefined,
-                sports,
-                ...(photoAssetId ? { photoAssetId } : {}),
-                privacy,
-              }).unwrap();
-              const { id } = group;
-              router.replace(`/groups/${id}` as never);
-            } catch (error) {
-              errorToast(saveError, error);
-            }
-          }}
-          loading={isLoading}
-          disabled={isLoading || isUploadingPhoto}
-          style={styles.submit}>
-          {createButton}
-        </Button>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <Button
+        mode="contained"
+        testID="create-group-submit"
+        onPress={async () => {
+          if (!name.trim()) {
+            return errorToast(nameRequired);
+          }
+          if (!sports.length) {
+            return errorToast(chooseSport);
+          }
+          try {
+            const group = await createGroup({
+              name: name.trim(),
+              description: description.trim() || undefined,
+              locationName: locationName.trim() || undefined,
+              sports,
+              ...(photoAssetId ? { photoAssetId } : {}),
+              privacy,
+            }).unwrap();
+            const { id } = group;
+            router.replace(`/groups/${id}` as never);
+          } catch (error) {
+            errorToast(saveError, error);
+          }
+        }}
+        loading={isLoading}
+        disabled={isLoading || isUploadingPhoto}
+        style={styles.submit}>
+        {createButton}
+      </Button>
+    </KeyboardAwareScrollView>
   );
 }
 

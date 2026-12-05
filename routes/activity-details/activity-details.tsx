@@ -6,6 +6,8 @@ import { MAX_MOBILE_WIDTH } from '@const/const';
 import { LABELS, ROUTES } from '@const/enums';
 import { useGetActivityByActivityIdQuery } from '@R/services/activity/activity';
 import { useAppSelector } from '@R/typed-hooks';
+import { ACTIVITY_RECORD_CATEGORIES } from '@Routes/records/activity-records-page/const';
+import { getSingleParam } from '@Routes/records/activity-records-page/utils';
 import Card from '@S/card/activity-card/activity-card';
 import ConfirmDialog from '@S/confirm-dialog/confirm-dialog';
 import CrossPlatformLayout from '@S/cross-platform-layout/cross-platform-layout';
@@ -16,6 +18,7 @@ import ActivityActionsMenu from './activity-actions-menu/activity-actions-menu';
 import { ACTIVITY_ACTIONS_MENU } from './activity-actions-menu/const';
 import useDeleteActivityAction from './activity-actions-menu/delete-activity-button/use-delete-activity-action';
 import useEditActivityAction from './activity-actions-menu/edit-activity-button/use-edit-activity-action';
+import ActivityEquipmentCard from './activity-equipment-card/activity-equipment-card';
 import { LazyUsersSettingsIcons } from './const';
 import KilometreSplitTable from './kilometre-split-table/kilometre-split-table';
 import Metrics from './metrics/metrics';
@@ -25,7 +28,11 @@ export default function ActivityDetails() {
   const { userId: currentUserId } = useAppSelector(({ auth }) => auth);
   const { language } = useAppSelector(({ settings }) => settings);
   const { push } = useRouter();
-  const { id: activityId } = useLocalSearchParams();
+  const { id: activityId, recordCategory } = useLocalSearchParams<{
+    id?: string | string[];
+    recordCategory?: string | string[];
+  }>();
+  const selectedRecordCategory = ACTIVITY_RECORD_CATEGORIES.find((item) => item === getSingleParam(recordCategory));
   const {
     isLoading,
     data: activity,
@@ -50,7 +57,9 @@ export default function ActivityDetails() {
         options={{
           headerRight: () => {
             if (activity) {
-              return Platform.OS === 'ios' ? null : <ActivityActionsMenu activity={activity} />;
+              return Platform.OS === 'ios' ? null : (
+                <ActivityActionsMenu activity={activity} recordCategory={selectedRecordCategory} />
+              );
             }
 
             return (
@@ -68,24 +77,52 @@ export default function ActivityDetails() {
                 icon="ellipsis"
                 accessibilityLabel={menuText.accessibilityLabel}
                 tintColor={colors.onSurface}>
-                {isActivityOwner ? (
-                  [
-                    <Stack.Toolbar.MenuAction key="edit" icon="pencil" onPress={editActivityAction}>
-                      {menuText.edit}
-                    </Stack.Toolbar.MenuAction>,
-                    <Stack.Toolbar.MenuAction
-                      key="delete"
-                      icon="trash"
-                      destructive
-                      onPress={deleteActivityAction.onPress}>
-                      {menuText.delete}
-                    </Stack.Toolbar.MenuAction>,
-                  ]
-                ) : (
-                  <Stack.Toolbar.MenuAction icon="flag" onPress={() => setIsReportVisible(true)}>
-                    {menuText.report}
-                  </Stack.Toolbar.MenuAction>
-                )}
+                {isActivityOwner
+                  ? [
+                      ...(selectedRecordCategory
+                        ? [
+                            <Stack.Toolbar.MenuAction
+                              key="record-map"
+                              icon="map"
+                              onPress={() =>
+                                push(
+                                  `/${ROUTES.map}/${activity.id}?recordCategory=${encodeURIComponent(selectedRecordCategory)}` as never,
+                                )
+                              }>
+                              {menuText.recordMap}
+                            </Stack.Toolbar.MenuAction>,
+                          ]
+                        : []),
+                      <Stack.Toolbar.MenuAction key="edit" icon="pencil" onPress={editActivityAction}>
+                        {menuText.edit}
+                      </Stack.Toolbar.MenuAction>,
+                      <Stack.Toolbar.MenuAction
+                        key="delete"
+                        icon="trash"
+                        destructive
+                        onPress={deleteActivityAction.onPress}>
+                        {menuText.delete}
+                      </Stack.Toolbar.MenuAction>,
+                    ]
+                  : [
+                      ...(selectedRecordCategory
+                        ? [
+                            <Stack.Toolbar.MenuAction
+                              key="record-map"
+                              icon="map"
+                              onPress={() =>
+                                push(
+                                  `/${ROUTES.map}/${activity.id}?recordCategory=${encodeURIComponent(selectedRecordCategory)}` as never,
+                                )
+                              }>
+                              {menuText.recordMap}
+                            </Stack.Toolbar.MenuAction>,
+                          ]
+                        : []),
+                      <Stack.Toolbar.MenuAction key="report" icon="flag" onPress={() => setIsReportVisible(true)}>
+                        {menuText.report}
+                      </Stack.Toolbar.MenuAction>,
+                    ]}
               </Stack.Toolbar.Menu>
             ) : (
               <Stack.Toolbar.Button
@@ -144,13 +181,15 @@ export default function ActivityDetails() {
               <Card
                 isFullView
                 isShowDescription={!!activity.description}
+                recordCategory={selectedRecordCategory}
                 activity={{
                   ...activity,
                   commentsLength: activity._count.comments,
                   likesLength: activity._count.likes,
                 }}
               />
-              {Boolean(activity.kilometresSplit?.length) && (
+              {isActivityOwner && activity.equipment ? <ActivityEquipmentCard equipment={activity.equipment} /> : null}
+              {activity.kilometresSplit?.length ? (
                 <View
                   testID="activity-kilometre-splits-card"
                   style={[
@@ -163,9 +202,9 @@ export default function ActivityDetails() {
                       marginHorizontal: Platform.OS === 'web' ? 'auto' : 0,
                     },
                   ]}>
-                  <KilometreSplitTable kilometresSplit={activity.kilometresSplit ?? []} />
+                  <KilometreSplitTable kilometresSplit={activity.kilometresSplit} />
                 </View>
-              )}
+              ) : null}
               <Metrics />
             </>
           ) : isError ? (

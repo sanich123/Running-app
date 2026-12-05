@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ActivityIndicator, Button, Text, useTheme } from 'react-native-paper';
 import { useGetGroupByIdQuery, useUpdateGroupMutation } from '@R/services/groups/groups';
@@ -78,59 +79,59 @@ export default function EditGroupPage() {
   ) : (
     <>
       <Stack.Screen options={{ title: editGroupTitle }} />
-      <KeyboardAvoidingView
+      <KeyboardAwareScrollView
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
         style={[styles.screen, { backgroundColor: colors.background }]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text variant="headlineSmall" style={styles.heading}>
-            {editGroupTitle}
-          </Text>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-            {editGroupIntro}
-          </Text>
-          <GroupPhotoPicker
-            initialPhotoUrl={photoUrl ?? photoPreviewUrl}
-            onPhotoAssetChange={setPhotoAssetId}
-            onUploadingChange={setIsUploadingPhoto}
-          />
-          <GroupDetailsFields
-            details={details}
-            onChange={(nextDetails) => setFormState({ groupId: id, value: { ...form, details: nextDetails } })}
-          />
-          <GroupOptionsFields
-            options={options}
-            onChange={(nextOptions) => setFormState({ groupId: id, value: { ...form, options: nextOptions } })}
-          />
-          <Button
-            mode="contained"
-            testID="edit-group-submit"
-            onPress={async () => {
-              if (editedName.trim().length < 2) return errorToast(nameRequired);
-              if (!selectedSports.length) return errorToast(chooseSport);
-              try {
-                await updateGroup({
-                  groupId: id,
-                  name: editedName.trim(),
-                  description: editedDescription.trim() || null,
-                  sports: selectedSports,
-                  categoryTags,
-                  ...(photoAssetId !== undefined ? { photoAssetId } : {}),
-                  privacy: selectedPrivacy,
-                  locationName: editedLocationName.trim() || null,
-                }).unwrap();
-                successToast(groupUpdated);
-                router.replace(`/groups/${id}` as never);
-              } catch (error) {
-                errorToast(saveError, error);
-              }
-            }}
-            loading={isSaving}
-            disabled={isSaving || isUploadingPhoto}
-            style={styles.submit}>
-            {updateGroupButton}
-          </Button>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        contentContainerStyle={styles.content}>
+        <Text variant="headlineSmall" style={styles.heading}>
+          {editGroupTitle}
+        </Text>
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+          {editGroupIntro}
+        </Text>
+        <GroupPhotoPicker
+          initialPhotoUrl={photoUrl ?? photoPreviewUrl}
+          onPhotoAssetChange={setPhotoAssetId}
+          onUploadingChange={setIsUploadingPhoto}
+        />
+        <GroupDetailsFields
+          details={details}
+          onChange={(nextDetails) => setFormState({ groupId: id, value: { ...form, details: nextDetails } })}
+        />
+        <GroupOptionsFields
+          options={options}
+          onChange={(nextOptions) => setFormState({ groupId: id, value: { ...form, options: nextOptions } })}
+        />
+        <Button
+          mode="contained"
+          testID="edit-group-submit"
+          onPress={async () => {
+            if (editedName.trim().length < 2) return errorToast(nameRequired);
+            if (!selectedSports.length) return errorToast(chooseSport);
+            try {
+              await updateGroup({
+                groupId: id,
+                name: editedName.trim(),
+                description: editedDescription.trim() || null,
+                sports: selectedSports,
+                categoryTags,
+                ...(photoAssetId !== undefined ? { photoAssetId } : {}),
+                privacy: selectedPrivacy,
+                locationName: editedLocationName.trim() || null,
+              }).unwrap();
+              successToast(groupUpdated);
+              router.replace(`/groups/${id}` as never);
+            } catch (error) {
+              errorToast(saveError, error);
+            }
+          }}
+          loading={isSaving}
+          disabled={isSaving || isUploadingPhoto}
+          style={styles.submit}>
+          {updateGroupButton}
+        </Button>
+      </KeyboardAwareScrollView>
     </>
   );
 }

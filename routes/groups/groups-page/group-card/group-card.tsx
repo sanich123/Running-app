@@ -62,7 +62,7 @@ export default function GroupCard({
               .map((sport) => sportLabels[sport])
               .join(', ')} · ${memberCountLabel}`}
             style={styles.groupMeta}>
-            <Icon source={privacy === 'open' ? 'earth' : 'lock-outline'} size={16} color={colors.onSurfaceVariant} />
+            {privacy === 'closed' ? <Icon source="lock-outline" size={16} color={colors.onSurfaceVariant} /> : null}
             {sports.slice(0, 4).map((sport) => (
               <Icon key={sport} source={getIconNameByTypeOfSport(sport)} size={18} color={colors.primary} />
             ))}

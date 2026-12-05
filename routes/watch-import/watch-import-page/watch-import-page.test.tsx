@@ -1,16 +1,20 @@
-import { screen, userEvent } from '@testing-library/react-native';
+import { act, renderHook, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 import { LANGUAGES } from '@const/enums';
+import { resetAuthSlice } from '@R/slices/auth/auth';
 import { changeLanguage } from '@R/slices/settings/settings';
-import { mockStore } from '@T/utils/mock-store';
+import { mockStore, setMockUserId } from '@T/utils/mock-store';
 import { renderWithProviders } from '@T/utils/test-utils';
 import { PROFILE_WATCH_IMPORT } from '../../profile/const';
 import { IOS_WATCH_IMPORT_COPY, WATCH_IMPORT_COPY } from '../const';
+import { getHealthConnectConsentKey } from '../workout-import/helpers';
+import type * as HealthConnectAccessModule from './android-watch-import-page/use-health-connect-access';
 import type * as WatchImportModule from './watch-import-page';
 
 const mockOpenExternalLink = jest.fn();
 const mockRequestPermissions = jest.fn();
 const mockGetPermissions = jest.fn();
+const mockSecureStoreValues = new Map<string, string>();
 const originalPlatformOS = Platform.OS;
 
 jest.mock('expo-router', () => ({
@@ -24,13 +28,28 @@ jest.mock('../workout-import-content/workout-import-content', () => ({ __esModul
 jest.mock('../../../modules/runich-health/src/RunichHealth', () => ({
   RunichHealth: { getPermissions: mockGetPermissions, requestPermissions: mockRequestPermissions },
 }));
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: (key: string) => Promise.resolve(mockSecureStoreValues.get(key) ?? null),
+  setItemAsync: (key: string, value: string) => {
+    mockSecureStoreValues.set(key, value);
+    return Promise.resolve();
+  },
+  deleteItemAsync: (key: string) => {
+    mockSecureStoreValues.delete(key);
+    return Promise.resolve();
+  },
+}));
 
 const WatchImportPage = require('./watch-import-page').default as typeof WatchImportModule.default;
+const { useHealthConnectAccess } =
+  require('./android-watch-import-page/use-health-connect-access') as typeof HealthConnectAccessModule;
 
 describe('WatchImportPage', () => {
   beforeEach(() => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
     mockStore.dispatch(changeLanguage(LANGUAGES.russian));
+    mockStore.dispatch(setMockUserId('user-1'));
+    mockSecureStoreValues.clear();
     mockOpenExternalLink.mockReset();
     mockGetPermissions.mockReset();
     mockRequestPermissions.mockReset();
@@ -116,10 +135,81 @@ describe('WatchImportPage', () => {
     await renderWithProviders(<WatchImportPage />);
 
     await user.press(screen.getByLabelText(copy.steps.healthConnect.title));
+    await user.press(screen.getByTestId('watch-import-health-connect-consent'));
     await user.press(screen.getByTestId('watch-import-health-connect-access'));
 
     expect(mockRequestPermissions).toHaveBeenCalledTimes(1);
     expect(screen.getByText(copy.steps.healthConnect.actions.accessGranted)).toBeOnTheScreen();
+  });
+
+  it('requires explicit consent before the Health Connect system permission request', async () => {
+    const user = userEvent.setup();
+    const copy = WATCH_IMPORT_COPY.ru;
+    await renderWithProviders(<WatchImportPage />);
+
+    await user.press(screen.getByLabelText(copy.steps.healthConnect.title));
+
+    const accessButton = screen.getByTestId('watch-import-health-connect-access');
+    expect(accessButton.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByTestId('watch-import-health-connect-consent')).toBeOnTheScreen();
+
+    await user.press(accessButton);
+
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+  });
+
+  it('does not save consent or request Health Connect access without a signed-in account', async () => {
+    mockStore.dispatch(resetAuthSlice());
+    const user = userEvent.setup();
+    const copy = WATCH_IMPORT_COPY.ru;
+    await renderWithProviders(<WatchImportPage />);
+
+    await user.press(screen.getByLabelText(copy.steps.healthConnect.title));
+
+    const consentCheckbox = screen.getByTestId('watch-import-health-connect-consent');
+    const accessButton = screen.getByTestId('watch-import-health-connect-access');
+    expect(consentCheckbox.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(accessButton.props.accessibilityState).toMatchObject({ disabled: true });
+
+    await user.press(consentCheckbox);
+    await user.press(accessButton);
+
+    expect(mockSecureStoreValues.size).toBe(0);
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+  });
+
+  it('guards consent actions when no user key can be stored', async () => {
+    const actions = WATCH_IMPORT_COPY.ru.steps.healthConnect.actions;
+    const { result } = await renderHook(() => useHealthConnectAccess({ ...actions, userId: null }));
+
+    await waitFor(() => expect(result.current.isConsentLoading).toBe(false));
+
+    await act(async () => {
+      await result.current.toggleConsent();
+      await result.current.requestAccess();
+    });
+
+    expect(result.current.error).toBe(actions.consentRequired);
+    expect(mockSecureStoreValues.size).toBe(0);
+    expect(mockRequestPermissions).not.toHaveBeenCalled();
+  });
+
+  it('withdraws Health Connect consent when the checkbox is unchecked', async () => {
+    const user = userEvent.setup();
+    const copy = WATCH_IMPORT_COPY.ru;
+    await renderWithProviders(<WatchImportPage />);
+
+    await user.press(screen.getByLabelText(copy.steps.healthConnect.title));
+    const consentCheckbox = screen.getByTestId('watch-import-health-connect-consent');
+    await user.press(consentCheckbox);
+    expect(mockSecureStoreValues.get(getHealthConnectConsentKey('user-1') ?? '')).toBe('true');
+
+    await user.press(consentCheckbox);
+
+    expect(mockSecureStoreValues.has(getHealthConnectConsentKey('user-1') ?? '')).toBe(false);
+    expect(screen.getByTestId('watch-import-health-connect-access').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
   });
 
   it('restores the granted state when Health Connect access already exists', async () => {
@@ -167,6 +257,7 @@ describe('WatchImportPage', () => {
 
     await renderWithProviders(<WatchImportPage />);
     await user.press(screen.getByLabelText(copy.steps.healthConnect.title));
+    await user.press(screen.getByTestId('watch-import-health-connect-consent'));
     await user.press(screen.getByTestId('watch-import-health-connect-access'));
 
     expect(screen.getByText(copy.steps.healthConnect.actions.accessDenied)).toBeOnTheScreen();

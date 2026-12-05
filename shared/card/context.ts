@@ -1,10 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { ActivityCardData } from './types';
+import type { ActivityRecordCategory } from '@R/runich-api/activity-types';
 
 interface ActivityCardContextValue {
   activity: ActivityCardData;
   isFullView: boolean;
   isShowDescription: boolean;
+  recordCategory?: ActivityRecordCategory;
 }
 
 export const ActivityCardContext = createContext<ActivityCardContextValue | undefined>(undefined);

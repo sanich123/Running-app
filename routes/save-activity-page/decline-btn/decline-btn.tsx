@@ -10,7 +10,7 @@ import ConfirmDialog from '@S/confirm-dialog/confirm-dialog';
 import { getActiveLocationJournalId, removeLocationJournal } from '@U/location/location-journal';
 import { DECLINE_BTN } from './const';
 
-export default function DeclineBtn() {
+export default function DeclineBtn({ importedRouteJournalId }: { importedRouteJournalId?: string }) {
   const dispatch = useAppDispatch();
   const { replace } = useRouter();
   const { isSavingDisabled, finishedActivity } = useAppSelector(({ activity }) => activity);
@@ -20,8 +20,10 @@ export default function DeclineBtn() {
   const shouldBeDisabled = isSavingDisabled;
 
   function declineActivity() {
-    const journalId = finishedActivity.routeJournalId ?? getActiveLocationJournalId();
-    if (journalId) removeLocationJournal(journalId);
+    const journalIds = new Set([finishedActivity.routeJournalId, importedRouteJournalId, getActiveLocationJournalId()]);
+    journalIds.forEach((journalId) => {
+      if (journalId) removeLocationJournal(journalId);
+    });
     dispatch(clearTrackingRecovery());
     dispatch(resetActivityDraft());
     dispatch(resetFinishedActivity());

@@ -4,6 +4,8 @@ import type { CacheStatus } from './types';
 import type { ImageProps } from 'expo-image';
 
 const PRODUCTION_CDN_ORIGIN = 'https://q0tsp3wn9v.cdn.twcstorage.ru';
+const PRODUCTION_BUCKET_ORIGIN = 'https://s3.twcstorage.ru';
+const PRODUCTION_BUCKET_PATH = '/runich-production';
 const PRODUCTION_BUCKET_URL = 'https://s3.twcstorage.ru/runich-production';
 
 export function normalizeImagePlaceholder(placeholder?: string | null) {
@@ -42,6 +44,26 @@ export function getInitialCacheStatus(uri: string, shouldCheckCache: boolean): C
   }
 
   return cachedImageUris.has(uri) ? 'cached' : 'checking';
+}
+
+export function getProductionCdnUri(uri: string) {
+  try {
+    const sourceUrl = new URL(uri);
+    if (
+      sourceUrl.origin !== PRODUCTION_BUCKET_ORIGIN ||
+      !sourceUrl.pathname.startsWith(`${PRODUCTION_BUCKET_PATH}/`) ||
+      sourceUrl.username ||
+      sourceUrl.password ||
+      sourceUrl.search ||
+      sourceUrl.hash
+    ) {
+      return null;
+    }
+
+    return `${PRODUCTION_CDN_ORIGIN}${sourceUrl.pathname.slice(PRODUCTION_BUCKET_PATH.length)}`;
+  } catch {
+    return null;
+  }
 }
 
 export function getProductionBucketFallbackUri(uri: string) {

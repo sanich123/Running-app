@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
   webScroll: { alignSelf: 'center', maxWidth: MAX_MOBILE_WIDTH, width: '100%' },
   loader: { flex: 1 },
   feedback: { flex: 1, justifyContent: 'center' },
-  content: { gap: 10, padding: 12, paddingBottom: 24 },
+  content: { gap: 6, padding: 4, paddingBottom: 24 },
   title: { fontWeight: '700', marginBottom: 2 },
 });

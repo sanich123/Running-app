@@ -34,11 +34,13 @@ describe('add track page', () => {
     return {
       activities: [activity],
       addActivityTrack,
+      addTrackStage: null,
       availableFilters: { years: [2026], months: [10], days: [31] },
       copy: MAPS_PAGE_COPY[LANGUAGES.english],
       fetchNextPage,
       filters: { month: null, day: null, year: null },
       isError: false,
+      isFetching: false,
       isFetchingNextPage: false,
       isLoading: false,
       isSearchOpen: false,
@@ -49,6 +51,7 @@ describe('add track page', () => {
       setIsSearchOpen: jest.fn(),
       setSearchQuery: jest.fn(),
       updateDateFilter: jest.fn(),
+      openActivityRoute: jest.fn(),
       workingActivityId: null,
       hasMore: false,
       ...overrides,
@@ -96,6 +99,39 @@ describe('add track page', () => {
     expect(screen.getByText('Morning run')).toBeOnTheScreen();
     await user.press(screen.getByText(MAPS_PAGE_COPY[LANGUAGES.english].retry));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('refreshes the route list on pull to refresh', async () => {
+    await renderWithProviders(<AddTrackPage />);
+
+    await act(async () => screen.getByTestId('route-workout-list').props.onRefresh());
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the refresh control while the route list is being updated', async () => {
+    mockUseAddTrackPage.mockReturnValue(makeHookState({ isFetching: true }));
+    await renderWithProviders(<AddTrackPage />);
+
+    expect(screen.getByTestId('route-workout-list').props.refreshing).toBe(true);
+  });
+
+  it('shows the current add stage while a route is being saved', async () => {
+    mockUseAddTrackPage.mockReturnValue(makeHookState({ addTrackStage: 'savingTrack' }));
+    const { rerender } = await renderWithProviders(<AddTrackPage />);
+
+    expect(screen.getByTestId('route-add-progress')).toBeOnTheScreen();
+    expect(screen.getByText(MAPS_PAGE_COPY[LANGUAGES.english].savingTrack)).toBeOnTheScreen();
+    expect(screen.getByTestId('route-add-progress-step')).toHaveTextContent(
+      MAPS_PAGE_COPY[LANGUAGES.english].addTrackProgressStepTwo,
+    );
+
+    mockUseAddTrackPage.mockReturnValue(makeHookState({ addTrackStage: 'loadingPoints' }));
+    await rerender(<AddTrackPage />);
+    expect(screen.getByText(MAPS_PAGE_COPY[LANGUAGES.english].loadingTrackPoints)).toBeOnTheScreen();
+    expect(screen.getByTestId('route-add-progress-step')).toHaveTextContent(
+      MAPS_PAGE_COPY[LANGUAGES.english].addTrackProgressStepOne,
+    );
   });
 
   it('shows the empty state when there are no route workouts', async () => {

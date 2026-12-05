@@ -24,6 +24,7 @@ export const runichApi = createApi({
     Tags.adminFeedback,
     Tags.adminFeedbackItem,
     Tags.groups,
+    Tags.equipment,
   ],
   baseQuery: baseQueryWithReauth,
   endpoints: () => ({}),

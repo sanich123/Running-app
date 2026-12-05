@@ -1,3 +1,5 @@
+import type React from 'react';
+import type { ReactNode } from 'react';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { ACTIVITY_SAVE_BTN_TEST_ID } from '@const/activity-save-btn';
@@ -70,22 +72,41 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@expo/ui/swift-ui', () => {
-  const React = jest.requireActual('react');
+  const ReactRuntime = jest.requireActual('react') as typeof React;
   const { Pressable, Text, View } = jest.requireActual('react-native');
 
   return {
-    Button: ({ label, onPress, testID }: { label: string; onPress?: () => void; testID?: string }) =>
-      React.createElement(
+    Button: ({ label, onPress, testID }: { label: ReactNode; onPress?: () => void; testID?: string }) =>
+      ReactRuntime.createElement(
         Pressable,
         { accessibilityRole: 'button', onPress, testID },
-        React.createElement(Text, null, label),
+        ReactRuntime.createElement(Text, null, label),
       ),
-    Host: ({ children }: { children: React.ReactNode }) => React.createElement(View, null, children),
-    Menu: ({ children, label, testID }: { children: React.ReactNode; label: string; testID?: string }) =>
-      React.createElement(View, { accessibilityLabel: label, testID }, children),
+    HStack: ({ children, modifiers }: { children: ReactNode; modifiers?: { accessibilityLabel?: string }[] }) =>
+      ReactRuntime.createElement(
+        View,
+        { accessibilityLabel: modifiers?.find(({ accessibilityLabel }) => accessibilityLabel)?.accessibilityLabel },
+        children,
+      ),
+    Host: ({ children }: { children: ReactNode }) => ReactRuntime.createElement(View, null, children),
+    Image: ({ systemName }: { systemName: string }) => ReactRuntime.createElement(Text, null, systemName),
+    Menu: ({ children, label, testID }: { children: ReactNode; label: ReactNode; testID?: string }) =>
+      ReactRuntime.createElement(
+        View,
+        null,
+        ReactRuntime.createElement(Pressable, { accessibilityRole: 'button', testID }, label),
+        children,
+      ),
+    Text: ({ children }: { children: ReactNode }) => ReactRuntime.createElement(Text, null, children),
   };
 });
-jest.mock('@expo/ui/swift-ui/modifiers', () => ({ labelStyle: jest.fn() }));
+jest.mock('@expo/ui/swift-ui/modifiers', () => ({
+  accessibilityLabel: (label: string) => ({ accessibilityLabel: label }),
+  foregroundStyle: (color: string) => ({ color }),
+  frame: () => ({}),
+  lineLimit: () => ({}),
+  truncationMode: () => ({}),
+}));
 
 const mockExpoRouter = jest.requireMock('expo-router') as {
   __getRouteParams: () => RouteParams;
@@ -223,6 +244,25 @@ describe('activity save flows', () => {
   it('creates a manual activity with every editor field in the POST payload', async () => {
     let requestBody: unknown;
     server.use(
+      http.get(`${BASE_URL}/equipment`, () =>
+        HttpResponse.json([
+          {
+            id: 'bike-gear-1',
+            type: 'bike',
+            name: 'Road bike',
+            brand: 'Trek',
+            model: 'Domane',
+            bikeType: 'road',
+            initialDistanceMeters: 0,
+            distanceLimitMeters: null,
+            isDefault: true,
+            retiredAt: null,
+            totalDistanceMeters: 0,
+            activityCount: 0,
+            createdAt: '2026-01-01T00:00:00.000Z',
+          },
+        ]),
+      ),
       http.post(`${BASE_URL}/activity/${mockUserId}`, async ({ request }) => {
         requestBody = await request.json();
         return HttpResponse.json({ id: 'manual-activity-id' }, { status: 201 });
@@ -242,7 +282,8 @@ describe('activity save flows', () => {
       manualMinutes: '0',
       manualSeconds: '0',
       mode: 'manual',
-      sport: SPORTS_BTNS_VALUES.run,
+      sport: SPORTS_BTNS_VALUES.bike,
+      equipmentId: 'bike-gear-1',
       title: '',
     });
 
@@ -258,6 +299,7 @@ describe('activity save flows', () => {
         title: 'Morning activity',
         description: 'Felt strong and consistent',
         sport: SPORTS_BTNS_VALUES.bike,
+        equipmentId: 'bike-gear-1',
         emotion: EMOTIONS_BTNS_VALUES.good,
         visibility: 'followers',
         hideMap: false,
@@ -266,7 +308,7 @@ describe('activity save flows', () => {
         timeZone: getDeviceTimeZone(),
         distance: 12_500,
         duration,
-        speed: getSpeedInMinsInKm(12.5, duration).paceAsNumber,
+        speed: getSpeedInMinsInKm(12_500, duration).paceAsNumber,
         locations: [],
       });
       expect(mockDismissTo).toHaveBeenCalledWith('/');
@@ -335,6 +377,7 @@ describe('activity save flows', () => {
         title: 'Morning activity',
         description: 'Felt strong and consistent',
         sport: SPORTS_BTNS_VALUES.bike,
+        equipmentId: null,
         emotion: EMOTIONS_BTNS_VALUES.good,
         visibility: 'followers',
         hideMap: false,
@@ -381,6 +424,7 @@ describe('activity save flows', () => {
         title: 'Morning activity',
         description: 'Felt strong and consistent',
         sport: SPORTS_BTNS_VALUES.bike,
+        equipmentId: null,
         emotion: EMOTIONS_BTNS_VALUES.good,
         visibility: 'followers',
         hideMap: false,

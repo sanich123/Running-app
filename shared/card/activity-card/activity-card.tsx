@@ -18,7 +18,12 @@ import { UserInfoSize } from '../user-info/const';
 import { ACTIVITY_TEXT_MODERATION_COPY } from './const';
 import type { ActivityCardProps } from '../types';
 
-export default function ActivityCard({ activity, isFullView = false, isShowDescription }: ActivityCardProps) {
+export default function ActivityCard({
+  activity,
+  isFullView = false,
+  isShowDescription,
+  recordCategory,
+}: ActivityCardProps) {
   const { id, media, mapPhotoUrl, routeOnlyMapPhotoUrl, hideMap, profile, sport, date, userId } = activity;
   const { userId: currentUserId } = useAppSelector(({ auth }) => auth);
   const { language } = useAppSelector(({ settings }) => settings);
@@ -41,7 +46,7 @@ export default function ActivityCard({ activity, isFullView = false, isShowDescr
   const { width } = useWindowDimensions();
   const { colors } = useTheme();
   const mediaWidth = width < MAX_MOBILE_WIDTH ? Math.max(width, 0) : MAX_MOBILE_WIDTH;
-  const contextValue = { activity: activityForCard, isFullView, isShowDescription };
+  const contextValue = { activity: activityForCard, isFullView, isShowDescription, recordCategory };
   const refreshActivity = useCallback(() => {
     void dispatch(activityApi.util.invalidateTags([Tags.activities, { type: Tags.activities, id }]));
   }, [dispatch, id]);

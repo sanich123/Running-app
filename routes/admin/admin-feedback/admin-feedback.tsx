@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Linking, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import {
   ActivityIndicator,
@@ -86,7 +87,11 @@ export default function AdminFeedback() {
         }))}
       />
       {isLoading ? <ActivityIndicator size="large" style={styles.loading} /> : null}
-      <ScrollView contentContainerStyle={styles.listContent}>
+      <KeyboardAwareScrollView
+        keyboardShouldPersistTaps="handled"
+        bottomOffset={24}
+        style={styles.scroll}
+        contentContainerStyle={styles.listContent}>
         {displayedRequests.length ? (
           displayedRequests.map((request) => {
             const { id, email, text, kind, createdAt } = request;
@@ -216,13 +221,14 @@ export default function AdminFeedback() {
             {copy.empty}
           </Text>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { alignSelf: 'center', flex: 1, gap: 12, maxWidth: 960, width: '100%' },
+  scroll: { flex: 1 },
   loading: { padding: 24 },
   listContent: { gap: 8, paddingBottom: 24 },
   queueItem: { borderRadius: 12, borderWidth: 1, overflow: 'hidden' },

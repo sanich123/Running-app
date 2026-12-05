@@ -25,6 +25,7 @@ import { HEALTH_CONNECT_PLAY_STORE_URL } from '../const';
 import { WATCH_WORKOUT_SYNC_CANDIDATE_BATCH_SIZE } from './const';
 import {
   getDiagnosticErrorCode,
+  getHealthConnectConsentKey,
   getHeartRateSampleCount,
   getWorkoutId,
   getRoutePointCount,
@@ -115,6 +116,19 @@ export function useWorkoutImport({ autoSync = false, enabled = true }: UseWorkou
       const markReadCancelled = () =>
         setReadDiagnostics((current) => (current?.at === readAt ? { ...current, outcome: 'cancelled' } : current));
       try {
+        if (Platform.OS === 'android') {
+          const consentKey = getHealthConnectConsentKey(userId);
+          const hasConsent = consentKey && (await SecureStore.getItemAsync(consentKey)) === 'true';
+          if (!hasConsent) {
+            setReadDiagnostics((current) => (current?.at === readAt ? { ...current, outcome: 'cancelled' } : current));
+            setError(
+              isRussian
+                ? 'Перед чтением данных подтвердите согласие на странице подключения часов.'
+                : 'Confirm consent on the watch connection page before reading health data.',
+            );
+            return null;
+          }
+        }
         const result = await RunichHealth.readWorkouts(startDate, endDate, (progress: HealthConnectReadProgress) => {
           if (healthSyncOperation?.signal.aborted) return;
           setReadDiagnostics((current) =>

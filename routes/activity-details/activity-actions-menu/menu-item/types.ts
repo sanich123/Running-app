@@ -1,4 +1,4 @@
-type ActivityMenuAction = 'edit' | 'delete' | 'report' | 'gpx' | 'fit' | 'navigation';
+type ActivityMenuAction = 'edit' | 'delete' | 'report' | 'gpx' | 'fit' | 'navigation' | 'recordMap';
 
 export interface MenuItemProps {
   action: ActivityMenuAction;

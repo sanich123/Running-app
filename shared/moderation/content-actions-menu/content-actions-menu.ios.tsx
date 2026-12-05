@@ -27,7 +27,8 @@ export default function ContentActionsMenu({
   onBlock,
 }: ContentActionsMenuProps) {
   const { colors } = useTheme();
-  const hasActions = showReport || !!additionalActions?.length || (!!onBlock && !!blockLabel);
+  const canReport = showReport && !!reportLabel && !!reportTestID && !!onReport;
+  const hasActions = canReport || !!additionalActions?.length || (!!onBlock && !!blockLabel);
 
   return hasActions ? (
     <Host
@@ -52,7 +53,9 @@ export default function ContentActionsMenu({
           />
         }
         testID={testID}>
-        {showReport ? <Button label={reportLabel} systemImage="flag" testID={reportTestID} onPress={onReport} /> : null}
+        {canReport ? (
+          <Button label={reportLabel!} systemImage="flag" testID={reportTestID!} onPress={onReport!} />
+        ) : null}
         {additionalActions?.map((action) => (
           <Button
             key={action.testID}

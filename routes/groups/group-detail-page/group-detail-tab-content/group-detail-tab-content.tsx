@@ -1,15 +1,18 @@
+import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SegmentedButtons } from 'react-native-paper';
 import EmptyState from '@S/empty-state/empty-state';
 import { GROUP_DETAIL_TABS } from './const';
 import GroupDistanceList from './group-distance-list/group-distance-list';
 import GroupEventsTab from './group-events-tab/group-events-tab';
-import GroupMembersList from './group-members-list/group-members-list';
 import GroupPostsList from './group-posts-list/group-posts-list';
 import useGroupDetailTabContent from './use-group-detail-tab-content';
+import type { GroupDetailScrollHandlerRef } from '../types';
 import type { GroupDetailTabContentProps } from './types';
 
-export default function GroupDetailTabContent({ group, isActiveMember }: GroupDetailTabContentProps) {
+export default function GroupDetailTabContent({ group, isActiveMember, scrollHandlerRef }: GroupDetailTabContentProps) {
+  const localScrollHandler = useRef<GroupDetailScrollHandlerRef['current']>(null);
+  const activeScrollHandlerRef = scrollHandlerRef ?? localScrollHandler;
   const { copy, selectedTab, selectTab } = useGroupDetailTabContent();
 
   return !isActiveMember ? (
@@ -35,14 +38,12 @@ export default function GroupDetailTabContent({ group, isActiveMember }: GroupDe
           showSelectedCheck: false,
         }))}
       />
-      {selectedTab === 'members' ? (
-        <GroupMembersList group={group} />
-      ) : selectedTab === 'distance' ? (
-        <GroupDistanceList group={group} />
+      {selectedTab === 'distance' ? (
+        <GroupDistanceList group={group} scrollHandlerRef={activeScrollHandlerRef} />
       ) : selectedTab === 'posts' ? (
-        <GroupPostsList group={group} />
+        <GroupPostsList group={group} scrollHandlerRef={activeScrollHandlerRef} />
       ) : (
-        <GroupEventsTab group={group} />
+        <GroupEventsTab group={group} isPreview scrollHandlerRef={activeScrollHandlerRef} />
       )}
     </View>
   );
@@ -50,5 +51,5 @@ export default function GroupDetailTabContent({ group, isActiveMember }: GroupDe
 
 const styles = StyleSheet.create({
   accessGate: { flex: 1, justifyContent: 'center' },
-  content: { flex: 1, gap: 12 },
+  content: { gap: 12 },
 });

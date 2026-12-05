@@ -70,11 +70,15 @@ export const WATCH_IMPORT_COPY = {
         title: 'Configure Runich',
         description:
           '1. Open Health Connect\n\n2. Grant Runich all requested permissions in Health Connect.\n\n3. In Health Connect, Runich must have the additional permission to read workout routes set to “Always”.',
+        consent:
+          'I explicitly consent to Runich reading workout details, GPS routes, steps, available heart-rate measurements and active calories for the last 30 days from Health Connect and sending them to my Runich account. Auto-sync is on by default and checks workouts when I open or return to the app. Imported workouts are visible to my followers by default; heart-rate data is also shown by default unless I turn it off in privacy settings. I can change a workout’s visibility in Runich.',
         actions: {
           grantAccess: 'Give access',
           accessGranted: 'Access granted',
           accessDenied: 'Workout access was not granted.',
           accessError: 'Could not connect Runich to Health Connect.',
+          consentRequired: 'Accept the Health Connect data consent before continuing.',
+          consentStorageError: 'Could not save your Health Connect consent. Try again.',
         },
       },
       finish: {
@@ -114,11 +118,15 @@ export const WATCH_IMPORT_COPY = {
         title: 'Настройте Runich',
         description:
           '1. Откройте Health Connect\n\n2. Дайте Runich все запрошенные разрешения в Health Connect.\n\n3. Также у Runich должно быть включено дополнительное разрешение на чтение маршрутов с режимом «Всегда».',
+        consent:
+          'Я даю Runich явное согласие читать из Health Connect за последние 30 дней сведения о тренировках, GPS-маршруты, шаги, доступные измерения пульса и активные калории и передавать их в мой аккаунт Runich. Автосинхронизация включена по умолчанию и проверяет тренировки при открытии приложения или возвращении в него. Импортированные тренировки по умолчанию видны моим подписчикам; пульс также показывается по умолчанию, если я не отключу его в настройках приватности. Я могу изменить видимость каждой тренировки в Runich.',
         actions: {
           grantAccess: 'Дать доступ',
           accessGranted: 'Доступ предоставлен',
           accessDenied: 'Доступ к тренировкам не предоставлен.',
           accessError: 'Не удалось подключить Runich к Health Connect.',
+          consentRequired: 'Перед продолжением подтвердите согласие на обработку данных Health Connect.',
+          consentStorageError: 'Не удалось сохранить согласие для Health Connect. Повторите попытку.',
         },
       },
       finish: {

@@ -65,15 +65,18 @@ describe('RTK Query cache invalidation contracts', () => {
       'deleteLike',
       'deleteLikeToComment',
       'importWatchWorkouts',
+      'normalizeActivityRoute',
       'postCommentWithActivityId',
+      'restoreOriginalActivityRoute',
       'sendLike',
       'sendLikeToComment',
       'setActivityFavorite',
+      'setActivityRecordExclusion',
       'updateActivityInfo',
       'updateCommentByCommentId',
       'updateProfileByUserId',
     ]);
-    expect(invalidatingEndpoints).toHaveLength(18);
+    expect(invalidatingEndpoints).toHaveLength(21);
 
     for (const endpointName of invalidatingEndpoints) {
       expect(endpointDefinitions[endpointName].invalidatesTags).toBeDefined();
@@ -105,7 +108,9 @@ describe('RTK Query cache invalidation contracts', () => {
     expect(updateCommentInvalidatesTags(undefined, undefined, { activityId })).toEqual([
       { type: 'comments', id: activityId },
     ]);
-    expect(endpointDefinitions.deleteActivityById.invalidatesTags).toEqual(['activities', 'statistics']);
+    expect(endpointDefinitions.deleteActivityById.invalidatesTags).toEqual(['activities', 'statistics', 'equipment']);
+    expect(endpointDefinitions.addActivityByUserId.invalidatesTags).toEqual(['activities', 'statistics', 'equipment']);
+    expect(endpointDefinitions.updateActivityInfo.invalidatesTags).toEqual(['activities', 'statistics', 'equipment']);
 
     for (const endpointName of [
       'getAnnualStatisticsByUserId',

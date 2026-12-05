@@ -1,3 +1,4 @@
+import type React from 'react';
 import { screen, userEvent, waitFor } from '@testing-library/react-native';
 import { delay, http, HttpResponse } from 'msw';
 import { Platform } from 'react-native';
@@ -15,9 +16,14 @@ import ProfilePage from './profile-page';
 
 const mockPathname = `/${ROUTES.profile}`;
 const mockPush = jest.fn();
+let mockProfileRouteId: string | undefined = MOCK_SERVER_IDS.userId;
 const originalPlatformOS = Platform.OS;
 jest.mock('expo-router', () => ({
-  useLocalSearchParams: () => ({ id: MOCK_SERVER_IDS.userId }),
+  useFocusEffect: (callback: () => void | (() => void)) => {
+    const { useEffect } = jest.requireActual('react') as typeof React;
+    useEffect(callback, [callback]);
+  },
+  useLocalSearchParams: () => ({ id: mockProfileRouteId }),
   usePathname: () => mockPathname,
   useRouter: () => ({ push: mockPush }),
 }));
@@ -38,6 +44,7 @@ jest.mock('../users-counter/users-counter', () => {
 
 describe('ProfilePage', () => {
   beforeEach(() => {
+    mockProfileRouteId = MOCK_SERVER_IDS.userId;
     mockPush.mockReset();
     mockStore.dispatch(runichApi.util.resetApiState());
     mockStore.dispatch(setMockUserId(MOCK_SERVER_IDS.userId));
@@ -90,6 +97,34 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('profile-users-counter-whoUserFollows')).toBeOnTheScreen();
   });
 
+  it('opens the profile running records page', async () => {
+    const user = userEvent.setup();
+    await renderWithProviders(<ProfilePage />);
+
+    expect(await screen.findByTestId('profile-records-button')).toBeOnTheScreen();
+    await user.press(screen.getByTestId('profile-records-button'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: `/${ROUTES.records}`,
+      params: { userId: MOCK_SERVER_IDS.userId },
+    });
+  });
+
+  it('uses the signed-in user when the route has no profile id', async () => {
+    mockProfileRouteId = undefined;
+    let requestedProfileId = '';
+    server.use(
+      http.get(`${BASE_URL}/user/:userId/profile`, ({ params }) => {
+        requestedProfileId = String(params.userId);
+        return HttpResponse.json(MOCK_SERVER_PROFILE);
+      }),
+    );
+
+    await renderWithProviders(<ProfilePage />);
+
+    expect(await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`)).toBeOnTheScreen();
+    expect(requestedProfileId).toBe(MOCK_SERVER_IDS.userId);
+  });
+
   it('hides following and followers lists from other users when enabled', async () => {
     mockStore.dispatch(runichApi.util.resetApiState());
     mockStore.dispatch(setMockUserId('another-user-id'));
@@ -120,6 +155,7 @@ describe('ProfilePage', () => {
     await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`);
 
     expect(screen.queryByTestId('profile-statistics')).not.toBeOnTheScreen();
+    expect(screen.queryByTestId('profile-records-button')).not.toBeOnTheScreen();
   });
 
   it('hides the follow control when the profile disallows new followers', async () => {
@@ -166,15 +202,27 @@ describe('ProfilePage', () => {
 
     expect(screen.getByTestId('profile-maps-button')).toBeOnTheScreen();
     expect(screen.getByTestId('profile-routes-button')).toBeOnTheScreen();
+    expect(screen.getByTestId('profile-equipment-button')).toBeOnTheScreen();
   });
 
-  it('hides maps and routes on web', async () => {
+  it('keeps equipment available while hiding maps and routes on web', async () => {
     Object.defineProperty(Platform, 'OS', { configurable: true, value: 'web' });
     await renderWithProviders(<ProfilePage />);
     await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`);
 
     expect(screen.queryByTestId('profile-maps-button')).not.toBeOnTheScreen();
     expect(screen.queryByTestId('profile-routes-button')).not.toBeOnTheScreen();
+    expect(screen.getByTestId('profile-equipment-button')).toBeOnTheScreen();
+  });
+
+  it('opens the equipment list from the owner profile', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'ios' });
+    await renderWithProviders(<ProfilePage />);
+    await screen.findByText(`${MOCK_SERVER_PROFILE.name} ${MOCK_SERVER_PROFILE.surname}`);
+
+    await userEvent.press(screen.getByTestId('profile-equipment-button'));
+
+    expect(mockPush).toHaveBeenCalledWith('/equipment');
   });
 
   it('opens the profile photo in a modal', async () => {

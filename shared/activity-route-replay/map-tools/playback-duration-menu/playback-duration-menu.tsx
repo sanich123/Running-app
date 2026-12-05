@@ -1,7 +1,14 @@
 import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Icon, Menu, Text, TouchableRipple, useTheme } from 'react-native-paper';
-import { getMapControlButtonSize, getMapControlButtonStyle } from '@S/map-control-button/const';
+import {
+  ANDROID_MAP_CONTROL_BACKGROUND_COLOR,
+  ANDROID_MAP_CONTROL_OUTLINE_COLOR,
+  getMapControlButtonStyle,
+  IOS_MAP_CONTROL_BACKGROUND_COLOR,
+  IOS_MAP_CONTROL_OUTLINE_COLOR,
+  MAP_CONTROL_BUTTON_SIZE,
+} from '@S/map-control-button/const';
 import { ACTIVITY_ROUTE_REPLAY_DURATIONS_MS } from '../../const';
 import { formatDurationOption } from '../utils';
 import type { PlaybackDurationMenuProps } from './types';
@@ -13,10 +20,14 @@ export default function PlaybackDurationMenu({
   onSelect,
 }: PlaybackDurationMenuProps) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
   const [visible, setVisible] = useState(false);
-  const durationButtonSize = getMapControlButtonSize(width);
+  const durationButtonSize = MAP_CONTROL_BUTTON_SIZE;
   const selectedDurationText = formatDurationOption(playbackDuration, copy);
+  const durationButtonStyle = getMapControlButtonStyle(
+    durationButtonSize,
+    Platform.OS === 'ios' ? IOS_MAP_CONTROL_BACKGROUND_COLOR : ANDROID_MAP_CONTROL_BACKGROUND_COLOR,
+    Platform.OS === 'ios' ? IOS_MAP_CONTROL_OUTLINE_COLOR : ANDROID_MAP_CONTROL_OUTLINE_COLOR,
+  );
 
   return (
     <Menu
@@ -27,7 +38,7 @@ export default function PlaybackDurationMenu({
       contentStyle={[styles.durationMenu, { backgroundColor: colors.surface, borderColor: colors.outlineVariant }]}
       anchor={
         <TouchableRipple
-          style={getMapControlButtonStyle(durationButtonSize, colors.surface, colors.outlineVariant)}
+          style={durationButtonStyle}
           onPress={() => setVisible(true)}
           disabled={isDisabled}
           accessibilityLabel={`${copy.duration}: ${selectedDurationText}`}

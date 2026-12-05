@@ -55,6 +55,16 @@ describe('notification display helpers', () => {
     expect(getNotificationDisplayCopy(item({ type: 'unknown' }), 'english').title).toBe('New notification');
   });
 
+  it('shows the group and the inviter in invitation notifications', () => {
+    const invitation = item({ type: 'group-invite', content: 'Morning runners', targetType: 'group-invitation' });
+
+    expect(getNotificationDisplayCopy(invitation, 'russian')).toEqual({
+      title: 'Alice Runner приглашает вас в группу',
+      body: 'Вас пригласили в группу «Morning runners».',
+    });
+    expect(getNotificationIcon(invitation.type)).toBe('account-plus-outline');
+  });
+
   it.each([0, 60, 60 * 60, 24 * 60 * 60, 30 * 24 * 60 * 60, 365 * 24 * 60 * 60])(
     'formats relative time for %i seconds ago',
     (secondsAgo) => {

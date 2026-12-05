@@ -1,6 +1,6 @@
 import { Share } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useDeleteGroupMutation } from '@R/services/groups/groups';
+import { useDeleteGroupMutation, useLeaveGroupMutation } from '@R/services/groups/groups';
 import { useAppSelector } from '@R/typed-hooks';
 import { errorToast } from '@S/error-toast/error-toast';
 import { successToast } from '@S/success-toast/success-toast';
@@ -12,6 +12,7 @@ export default function useGroupDetailHeaderActions(group?: GroupDetails) {
   const { language } = useAppSelector(({ settings }) => settings);
   const { saveError, groupDeleted, deleteGroupError } = GROUPS_COPY[language];
   const [deleteGroup, { isLoading: isDeletingGroup }] = useDeleteGroupMutation();
+  const [leaveGroup, { isLoading: isLeavingGroup }] = useLeaveGroupMutation();
 
   const shareGroup = async () => {
     if (!group) return;
@@ -36,5 +37,24 @@ export default function useGroupDetailHeaderActions(group?: GroupDetails) {
     }
   };
 
-  return { copy: GROUPS_COPY[language], deleteCurrentGroup, isDeletingGroup, router, shareGroup };
+  const leaveCurrentGroup = async () => {
+    if (!group) return;
+
+    try {
+      await leaveGroup(group.id).unwrap();
+      router.back();
+    } catch (error) {
+      errorToast(saveError, error);
+    }
+  };
+
+  return {
+    copy: GROUPS_COPY[language],
+    deleteCurrentGroup,
+    isDeletingGroup,
+    isLeavingGroup,
+    leaveCurrentGroup,
+    router,
+    shareGroup,
+  };
 }

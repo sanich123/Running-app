@@ -168,25 +168,23 @@ export default function MapRegionDownloader({
           </View>
         ) : null}
         {!embedded && !previewOnly ? (
-          <View style={[styles.mapControls, { right: 16, top: insets.top + 112 }]}>
-            <MapControls
-              copy={copy}
-              isSatellite={isSatellite}
-              is3d={is3d}
-              onToggleMapStyle={() => setIsSatellite((current) => !current)}
-              onTogglePitch={() => {
-                setIs3d((current) => {
-                  const nextValue = !current;
-                  cameraRef.current?.setCamera({ pitch: nextValue ? 58 : 0, animationDuration: 350 });
-                  return nextValue;
-                });
-              }}
-              onLocate={() => cameraRef.current?.setCamera({ centerCoordinate, zoomLevel: 12, animationDuration: 650 })}
-              onSearch={() => setIsSearchVisible(true)}
-              onZoomIn={() => void zoomMapBy(1)}
-              onZoomOut={() => void zoomMapBy(-1)}
-            />
-          </View>
+          <MapControls
+            copy={copy}
+            isSatellite={isSatellite}
+            is3d={is3d}
+            onToggleMapStyle={() => setIsSatellite((current) => !current)}
+            onTogglePitch={() => {
+              setIs3d((current) => {
+                const nextValue = !current;
+                cameraRef.current?.setCamera({ pitch: nextValue ? 58 : 0, animationDuration: 350 });
+                return nextValue;
+              });
+            }}
+            onLocate={() => cameraRef.current?.setCamera({ centerCoordinate, zoomLevel: 12, animationDuration: 650 })}
+            onSearch={() => setIsSearchVisible(true)}
+            onZoomIn={() => void zoomMapBy(1)}
+            onZoomOut={() => void zoomMapBy(-1)}
+          />
         ) : null}
         {!previewOnly ? (
           <BottomSheet
@@ -326,7 +324,6 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   embeddedPage: { ...StyleSheet.absoluteFill, zIndex: 3 },
   overlay: { ...StyleSheet.absoluteFill, elevation: 1, zIndex: 1 },
-  mapControls: { position: 'absolute' },
   closeButton: { position: 'absolute' },
   previewTitle: { alignItems: 'center', left: 68, position: 'absolute', right: 68 },
   sheetContainer: { elevation: 2, zIndex: 2 },

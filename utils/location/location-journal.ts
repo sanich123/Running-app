@@ -134,7 +134,7 @@ function readChunk(journalId: string, chunkIndex: number): CompactLocation[] {
   }
 }
 
-export function createLocationJournal() {
+export function createLocationJournal({ activate = true }: { activate?: boolean } = {}) {
   const journalId = createJournalId();
   writeMeta(journalId, {
     version: LOCATION_JOURNAL_VERSION,
@@ -143,7 +143,7 @@ export function createLocationJournal() {
     segmentStarts: [0],
     lastTimestamp: null,
   });
-  storage.set(ACTIVE_JOURNAL_KEY, journalId);
+  if (activate) storage.set(ACTIVE_JOURNAL_KEY, journalId);
   return journalId;
 }
 

@@ -1,0 +1,1 @@
+export const MAX_EVENT_ATTENDEE_AVATARS = 10;

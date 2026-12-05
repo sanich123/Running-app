@@ -47,7 +47,9 @@ export function useNotificationRuntime() {
       } else if (data.targetType === 'group-post' && typeof data.targetId === 'string') {
         router.push(`/groups/${data.targetId}` as never);
       } else if (data.targetType === 'group-event' && typeof data.targetId === 'string') {
-        router.push(`/groups/${data.targetId}?tab=events` as never);
+        if (typeof data.relatedId === 'string') {
+          router.push(`/groups/${data.targetId}/event/${data.relatedId}` as never);
+        } else router.push(`/groups/${data.targetId}` as never);
       } else router.push(`/${ROUTES.notifications}` as never);
       Notifications.clearLastNotificationResponse();
     };

@@ -60,6 +60,7 @@ let mockManualActivityParams = {
   manualHours: '0',
   manualMinutes: '0',
   manualSeconds: '0',
+  importedRouteJournalId: '',
   mode: mockManualActivityMode,
 };
 jest.mock('expo-router', () => ({
@@ -93,6 +94,7 @@ describe('Activity save btn', () => {
       manualHours: '0',
       manualMinutes: '0',
       manualSeconds: '0',
+      importedRouteJournalId: '',
       mode: mockManualActivityMode,
     };
   });
@@ -181,6 +183,49 @@ describe('Activity save btn', () => {
     await waitFor(() => expect(mockStore.getState().activity.unsyncedActivities).toHaveLength(1));
     expect(mockStore.getState().activity.unsyncedActivities[0].routeJournalId).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith(ROUTES.root);
+  });
+
+  it('saves an imported manual route with the entered duration', async () => {
+    const routeJournalId = createLocationJournal({ activate: false });
+    const routeLocations = [
+      { ...MOCK_LOCATION, timestamp: MOCK_LOCATION.timestamp + 1 },
+      { ...MOCK_LOCATION, timestamp: MOCK_LOCATION.timestamp + 2, coords: { ...MOCK_LOCATION.coords, longitude: 38 } },
+    ];
+    routeLocations.forEach((location) => appendLocationToJournal(routeJournalId, location));
+    let requestBody: Record<string, unknown> | undefined;
+    server.use(
+      http.post(`${BASE_URL}/activity/someUserId`, async ({ request }) => {
+        requestBody = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({ id: 'saved-activity-id' }, { status: 201 });
+      }),
+      http.post(`${BASE_URL}/activity/saved-activity-id/locations/raw`, () => new HttpResponse(null, { status: 204 })),
+    );
+    mockStore.dispatch(setMockUserId('someUserId'));
+    mockManualActivityMode = 'manual';
+    mockManualActivityParams = {
+      ...mockManualActivityParams,
+      importedRouteJournalId: routeJournalId,
+      manualDate: '2025-06-30T22:17:10.281Z',
+      manualDistance: '108.64',
+      manualHours: '25',
+      manualMinutes: '0',
+      manualSeconds: '0',
+      mode: 'manual',
+    };
+
+    await renderWithProviders(<ActivitySaveBtn />, { store: mockStore });
+    await userEvent.press(screen.getByTestId(ACTIVITY_SAVE_BTN_TEST_ID));
+
+    await waitFor(() => expect(requestBody?.duration).toBe(90_000_000));
+    expect(requestBody?.distance).toBe(108_640);
+    expect(requestBody?.speed).toBe(13.48);
+    expect(requestBody?.locations).toHaveLength(2);
+    await waitFor(() => expect(mockDismissTo).toHaveBeenCalledWith(ROUTES.root));
+    await act(async () => {
+      jest.advanceTimersByTime(0);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(readLocationJournal(routeJournalId)).toBeNull());
   });
 
   it('preserves remote and uploaded media references when saving', async () => {

@@ -32,9 +32,11 @@ describe('battery optimization modal', () => {
       mapControls: {
         mapZoomLevel: 18,
         isCenteringOnCurrentLocation: false,
+        isSatellite: false,
         onZoomIn: jest.fn(),
         onZoomOut: jest.fn(),
         onCenterOnCurrentLocation: jest.fn(),
+        onToggleMapStyle: jest.fn(),
       },
       locationPermissions: {
         isMapVisible: true,

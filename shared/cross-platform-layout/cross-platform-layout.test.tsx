@@ -1,8 +1,13 @@
 import { act, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { renderWithProviders } from '@T/utils/test-utils';
 import { getCrossPlatformLayoutEdges } from './const';
 import CrossPlatformLayout from './cross-platform-layout';
+
+jest.mock('react-native-keyboard-controller', () => {
+  const { ScrollView: ReactNativeScrollView } = jest.requireActual('react-native');
+  return { KeyboardAwareScrollView: ReactNativeScrollView };
+});
 
 describe('getCrossPlatformLayoutEdges', () => {
   it('leaves the Android navigation inset to the root stack', () => {
@@ -42,6 +47,18 @@ describe('CrossPlatformLayout', () => {
     );
     await act(async () => screen.getByTestId('cross-platform-scroll-view').props.refreshControl.props.onRefresh());
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses keyboard-aware scrolling for focused inputs in scrollable screens', async () => {
+    await renderWithProviders(
+      <CrossPlatformLayout scrollViewEnabled>
+        <TextInput testID="keyboard-aware-input" />
+      </CrossPlatformLayout>,
+    );
+
+    const scrollView = screen.getByTestId('cross-platform-scroll-view');
+    expect(scrollView.props.bottomOffset).toBe(24);
+    expect(scrollView.props.keyboardShouldPersistTaps).toBe('handled');
   });
 
   it('keeps pull-to-refresh available for an empty or error state', async () => {

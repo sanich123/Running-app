@@ -84,7 +84,7 @@ describe('GroupInfoCard', () => {
     expect(screen.queryByTestId('group-detail-photo-moderation-status')).toBeNull();
   });
 
-  it('shows leave only for an active non-owner membership', async () => {
+  it('keeps leaving a group out of the information card', async () => {
     await renderWithProviders(
       <GroupInfoCard
         group={{
@@ -99,9 +99,36 @@ describe('GroupInfoCard', () => {
       />,
     );
 
-    await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
-    await waitFor(() => expect(groupRequests).toEqual(['DELETE /groups/group-1/membership']));
-    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
+    expect(groupRequests).toEqual([]);
+  });
+
+  it('lets an active group member open the invitation flow', async () => {
+    const onInvite = jest.fn();
+    await renderWithProviders(
+      <GroupInfoCard
+        group={{
+          ...group,
+          currentMembership: {
+            status: 'active',
+            role: 'member',
+            notificationPreference: 'all',
+            feedPreference: 'all',
+          },
+        }}
+        onInvite={onInvite}
+      />,
+    );
+
+    await userEvent.press(screen.getByTestId('group-invite-button'));
+
+    expect(onInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not show invitations to a group visitor', async () => {
+    await renderWithProviders(<GroupInfoCard group={group} onInvite={jest.fn()} />);
+
+    expect(screen.queryByTestId('group-invite-button')).toBeNull();
   });
 
   it('uses the matching active join result while membership refreshes', async () => {
@@ -109,7 +136,7 @@ describe('GroupInfoCard', () => {
 
     await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].join));
     await waitFor(() => expect(groupRequests).toEqual(['POST /groups/group-1/join']));
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave)).toBeOnTheScreen();
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
     expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
   });
 
@@ -126,6 +153,6 @@ describe('GroupInfoCard', () => {
     };
     await renderWithProviders(<GroupInfoCard group={closedGroup} />);
 
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].pending)).toBeDisabled();
+    expect(screen.getByRole('button', { name: GROUPS_COPY[LANGUAGES.english].pending })).toBeDisabled();
   });
 });

@@ -5,4 +5,5 @@ export const ACTIVITY_MENU_ITEM_ICONS = {
   gpx: { paper: 'download-outline', swiftUI: 'arrow.down.to.line' },
   fit: { paper: 'download-outline', swiftUI: 'arrow.down.to.line' },
   navigation: { paper: 'navigation-variant', swiftUI: 'location.north.line' },
+  recordMap: { paper: 'map-marker-path', swiftUI: 'map' },
 } as const;

@@ -53,6 +53,7 @@ import type { StartBtnProps } from './types';
 export default function StartBtn({
   isReadyToRecordLocation,
   isGettingLocation: isGettingLocationProp,
+  isCompact = false,
   onTrackingActionInProgressChange,
 }: StartBtnProps) {
   const dispatch = useAppDispatch();
@@ -87,6 +88,12 @@ export default function StartBtn({
   const isGettingLocation = isGettingLocationProp ?? false;
   const isRecording = activityStatus === STATUSES.started || activityStatus === STATUSES.continued;
   const isFinishing = activityStatus === STATUSES.paused;
+  const actionLabel =
+    activityStatus === STATUSES.initial
+      ? ACTIVITY_START_BTN[language].start
+      : activityStatus === STATUSES.paused
+        ? ACTIVITY_START_BTN[language].finish
+        : ACTIVITY_START_BTN[language].pause;
 
   useEffect(() => {
     if (!isRecording) {
@@ -97,7 +104,7 @@ export default function StartBtn({
 
     const animation = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 1400, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 1000, useNativeDriver: true }),
         Animated.timing(pulse, { toValue: 0, duration: 0, useNativeDriver: true }),
       ]),
     );
@@ -142,7 +149,7 @@ export default function StartBtn({
   return (
     <TouchableRipple
       borderless
-      style={styles.touchable}
+      style={[styles.touchable, styles.fullWidth]}
       testID={ACTIVITY_START_BTN_TEST_ID}
       onPressIn={() =>
         Animated.spring(pressScale, { toValue: 0.94, useNativeDriver: true, speed: 30, bounciness: 4 }).start()
@@ -238,16 +245,17 @@ export default function StartBtn({
         }
       }}
       disabled={isDisabled}>
-      <Animated.View style={[styles.buttonScale, { transform: [{ scale: pressScale }] }]}>
+      <Animated.View style={[styles.buttonScale, styles.fullWidth, { transform: [{ scale: pressScale }] }]}>
         {isRecording ? (
           <Animated.View
             pointerEvents="none"
             style={[
               styles.pulseRing,
+              isCompact && styles.compactPulseRing,
               {
                 borderColor: colors.primary,
                 opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }),
-                transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.28] }) }],
+                transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }],
               },
             ]}
           />
@@ -255,6 +263,7 @@ export default function StartBtn({
         <View
           style={[
             styles.startBtn,
+            isCompact ? styles.compactStartBtn : styles.fullWidth,
             {
               backgroundColor: isDisabled ? colors.surfaceVariant : isFinishing ? colors.error : colors.primary,
               borderColor: isDisabled ? colors.outline : 'transparent',
@@ -262,34 +271,31 @@ export default function StartBtn({
               elevation: isDisabled ? 0 : 5,
             },
           ]}>
-          {activityStatus === STATUSES.initial ? (
-            <>
-              {isInitialLocationLoading ? (
-                <View style={styles.locationLoadingIcon}>
-                  <ActivityIndicator
-                    testID="location-loading"
-                    color={isDisabled ? colors.onSurfaceDisabled : colors.onPrimary}
-                    size="small"
-                  />
-                </View>
-              ) : (
-                <Icon
-                  source={isDisabled ? 'lock-outline' : 'play'}
-                  size={34}
-                  color={isDisabled ? colors.onSurfaceDisabled : colors.onPrimary}
-                />
-              )}
-              <Text style={[styles.startBtnText, { color: isDisabled ? colors.onSurfaceDisabled : colors.onPrimary }]}>
-                {ACTIVITY_START_BTN[language].start}
-              </Text>
-            </>
-          ) : isTrackingActionInProgress ? (
-            <ActivityIndicator testID="tracking-action-loading" color={colors.onPrimary} size="large" />
-          ) : activityStatus === STATUSES.paused ? (
-            <Icon testID={STOP_ICON} source="stop" size={42} color={colors.onError} />
+          {isTrackingActionInProgress || isInitialLocationLoading ? (
+            <ActivityIndicator
+              testID={isInitialLocationLoading ? 'location-loading' : 'tracking-action-loading'}
+              color={isDisabled ? colors.onSurfaceDisabled : colors.onPrimary}
+              size="small"
+            />
           ) : (
-            <Icon testID={STOP_ICON} source="pause" size={42} color={colors.onPrimary} />
+            <Icon
+              testID={activityStatus === STATUSES.initial ? undefined : STOP_ICON}
+              source={
+                activityStatus === STATUSES.initial
+                  ? isDisabled
+                    ? 'lock-outline'
+                    : 'play'
+                  : isFinishing
+                    ? 'stop'
+                    : 'pause'
+              }
+              size={24}
+              color={isDisabled ? colors.onSurfaceDisabled : isFinishing ? colors.onError : colors.onPrimary}
+            />
           )}
+          <Text style={[styles.startBtnText, { color: isDisabled ? colors.onSurfaceDisabled : colors.onPrimary }]}>
+            {actionLabel}
+          </Text>
         </View>
       </Animated.View>
     </TouchableRipple>
@@ -297,46 +303,38 @@ export default function StartBtn({
 }
 
 const styles = StyleSheet.create({
-  touchable: {
-    borderRadius: 72,
-  },
+  touchable: { borderRadius: 32 },
+  fullWidth: { width: '100%' },
   buttonScale: {
-    height: 116,
-    width: 116,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
   },
   pulseRing: {
     position: 'absolute',
-    height: 116,
-    width: 116,
-    borderRadius: 58,
+    height: 54,
+    left: 0,
+    right: 0,
+    borderRadius: 30,
     borderWidth: 3,
   },
+  compactPulseRing: { height: 56, borderRadius: 28 },
   startBtn: {
-    flexDirection: 'column',
+    flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    height: 104,
-    width: 104,
-    borderRadius: 52,
+    gap: 10,
+    height: 54,
+    borderRadius: 30,
     elevation: 5,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
   },
+  compactStartBtn: { height: 52, width: '100%' },
   startBtnText: {
-    textTransform: 'uppercase',
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    marginTop: -2,
-  },
-  locationLoadingIcon: {
-    alignItems: 'center',
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
+    fontSize: 17,
+    fontWeight: '600',
   },
 });

@@ -9,7 +9,7 @@ import { BASE_URL } from '@T/utils/handlers';
 import { createMockStore, setMockUserId } from '@T/utils/mock-store';
 import { server } from '@T/utils/server';
 import { renderWithProviders } from '@T/utils/test-utils';
-import { GROUP_CATEGORY_LABELS, GROUPS_COPY, GROUP_SPORT_LABELS } from '../const';
+import { GROUP_CATEGORY_LABELS, GROUPS_COPY } from '../const';
 import { GROUP_FIXTURE } from '../test-fixtures';
 import GroupsPage from './groups-page';
 
@@ -20,6 +20,15 @@ let holdGroupsResponse = false;
 let releaseGroupsResponse: (() => void) | undefined;
 const groupRequests: URL[] = [];
 let testStore: ReturnType<typeof createMockStore>;
+const activeGroup = {
+  ...GROUP_FIXTURE,
+  currentMembership: {
+    status: 'active' as const,
+    role: 'member' as const,
+    notificationPreference: 'all' as const,
+    feedPreference: 'all' as const,
+  },
+};
 interface MockStackScreenProps {
   options?: { headerTitle?: () => ReactNode; headerRight?: () => ReactNode };
   children?: ReactNode;
@@ -52,7 +61,7 @@ describe('GroupsPage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     testStore = createMockStore();
-    groupsResponse = [GROUP_FIXTURE];
+    groupsResponse = [activeGroup];
     groupsError = undefined;
     holdGroupsResponse = false;
     releaseGroupsResponse = undefined;
@@ -86,31 +95,23 @@ describe('GroupsPage', () => {
     await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeOnTheScreen());
   }
 
-  it('shows group cards and exactly four supported activity filters', async () => {
+  it('shows joined groups and opens the search and create routes from the header', async () => {
     await renderLoadedPage();
 
     expect(screen.getByText(GROUP_FIXTURE.name)).toBeOnTheScreen();
     const header = screen.getByTestId('groups-header');
-    expect(within(header).queryByTestId('search-groups')).toBeNull();
+    expect(within(header).getByTestId('groups-search-button')).toBeOnTheScreen();
     expect(within(header).getByTestId('groups-create-button')).toBeOnTheScreen();
-    expect(within(header).queryByTestId('groups-settings-button')).toBeNull();
-    const filters = within(screen.getByTestId('groups-filter-row'));
-    expect(filters.getByTestId('groups-sport-filter')).toBeOnTheScreen();
-    expect(filters.getByTestId('search-groups')).toBeOnTheScreen();
-    await userEvent.press(screen.getByTestId('groups-sport-filter'));
-    expect(screen.getByText(GROUP_SPORT_LABELS.run.en)).toBeOnTheScreen();
-    expect(screen.getByText(GROUP_SPORT_LABELS.walk.en)).toBeOnTheScreen();
-    expect(screen.getByText(GROUP_SPORT_LABELS.hike.en)).toBeOnTheScreen();
-    expect(screen.getByText(GROUP_SPORT_LABELS.bike.en)).toBeOnTheScreen();
-    expect(screen.getByTestId('groups-sport-filter-bike')).toBeOnTheScreen();
-    expect(screen.queryByTestId('groups-sport-filter-swim')).not.toBeOnTheScreen();
-    expect(screen.queryByTestId('groups-sport-filter-workout')).not.toBeOnTheScreen();
+    await userEvent.press(screen.getByTestId('groups-search-button'));
+    expect(mockPush).toHaveBeenCalledWith('/groups/search');
+    fireEvent.press(screen.getByTestId('groups-create-button'));
+    expect(mockPush).toHaveBeenCalledWith('/groups/create');
   });
 
   it('shows a group photo and human-readable category labels', async () => {
     groupsResponse = [
       {
-        ...GROUP_FIXTURE,
+        ...activeGroup,
         photoUrl: 'https://example.test/group.jpg',
         categoryTags: ['team', 'local'],
         photoPending: true,
@@ -126,40 +127,6 @@ describe('GroupsPage', () => {
     expect(screen.getByTestId(`group-photo-${GROUP_FIXTURE.id}-moderation-status`)).toBeOnTheScreen();
   });
 
-  it('filters the catalog by one of the supported sports', async () => {
-    await renderLoadedPage();
-    await userEvent.press(screen.getByTestId('groups-sport-filter'));
-    await userEvent.press(screen.getByTestId('groups-sport-filter-walk'));
-
-    await waitFor(() => expect(groupRequests.at(-1)?.searchParams.get('sport')).toBe('walk'));
-  });
-
-  it('opens the create group screen', async () => {
-    await renderLoadedPage();
-    fireEvent.press(screen.getByTestId('groups-create-button'));
-
-    expect(mockPush).toHaveBeenCalledWith('/groups/create');
-  });
-
-  it('switches scope, applies and clears a sport filter', async () => {
-    await renderLoadedPage();
-    const user = userEvent.setup();
-
-    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].myGroups));
-    await user.press(screen.getByTestId('groups-sport-filter'));
-    await user.press(screen.getByTestId('groups-sport-filter-walk'));
-    await waitFor(() => {
-      expect(groupRequests.at(-1)?.searchParams.get('scope')).toBe('mine');
-      expect(groupRequests.at(-1)?.searchParams.get('sport')).toBe('walk');
-    });
-
-    await user.press(screen.getByTestId('groups-sport-filter'));
-    await user.press(screen.getByTestId('groups-sport-filter-all'));
-    expect(screen.getByTestId('groups-sport-filter').props.accessibilityLabel).toBe(
-      GROUPS_COPY[LANGUAGES.english].allActivities,
-    );
-  });
-
   it('does not include pending join requests in My groups', async () => {
     const pendingGroup = {
       ...GROUP_FIXTURE,
@@ -168,9 +135,8 @@ describe('GroupsPage', () => {
       privacy: 'closed' as const,
       currentMembership: { status: 'pending' as const, role: 'member' as const },
     };
-    groupsResponse = [{ ...GROUP_FIXTURE, currentMembership: { status: 'active', role: 'member' } }, pendingGroup];
+    groupsResponse = [activeGroup, pendingGroup];
     await renderLoadedPage();
-    await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].myGroups));
 
     expect(screen.getByText(GROUP_FIXTURE.name)).toBeOnTheScreen();
     expect(screen.queryByText(pendingGroup.name)).toBeNull();
@@ -183,53 +149,6 @@ describe('GroupsPage', () => {
     expect(screen.getByText('503, Service unavailable')).toBeOnTheScreen();
     await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].retry));
     await waitFor(() => expect(groupRequests).toHaveLength(2));
-  });
-
-  it('shows a filtered empty state when a search returns no groups', async () => {
-    groupsResponse = [];
-    await renderLoadedPage();
-    const user = userEvent.setup();
-    await user.type(screen.getByTestId('search-groups'), 'unknown');
-
-    await waitFor(() => expect(groupRequests.at(-1)?.searchParams.get('search')).toBe('unknown'));
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].noResults)).toBeOnTheScreen();
-    await user.press(screen.getByTestId('clear-groups-search'));
-    expect(screen.getByTestId('search-groups').props.value).toBe('');
-  });
-
-  it('opens a pending group card without optional description and location', async () => {
-    const pendingGroup = {
-      ...GROUP_FIXTURE,
-      id: 'pending-group',
-      name: 'Pending hikers',
-      description: null,
-      locationName: null,
-      privacy: 'closed' as const,
-      currentMembership: { status: 'pending' as const, role: 'member' as const },
-    };
-    groupsResponse = [pendingGroup];
-    await renderLoadedPage();
-
-    fireEvent.press(screen.getByText(pendingGroup.name));
-
-    expect(mockPush).toHaveBeenCalledWith(`/groups/${pendingGroup.id}`);
-    expect(screen.queryByText(GROUP_FIXTURE.description!)).not.toBeOnTheScreen();
-    expect(screen.queryByText(GROUP_FIXTURE.locationName!)).not.toBeOnTheScreen();
-  });
-
-  it('renders Russian controls and marks the selected sport filter', async () => {
-    testStore.dispatch(changeLanguage(LANGUAGES.russian));
-    await renderWithProviders(<GroupsPage />, { store: testStore });
-    const user = userEvent.setup();
-
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.russian].allActivities)).toBeOnTheScreen();
-    await user.press(screen.getByTestId('groups-sport-filter'));
-    const walkFilter = screen.getByTestId('groups-sport-filter-walk');
-    await user.press(walkFilter);
-    await waitFor(() =>
-      expect(screen.getByTestId('groups-sport-filter').props.accessibilityLabel).toBe(GROUP_SPORT_LABELS.walk.ru),
-    );
-    await waitFor(() => expect(groupRequests.at(-1)?.searchParams.get('sport')).toBe('walk'));
   });
 
   it('shows the loading state when the query has not returned data', async () => {

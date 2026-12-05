@@ -17,8 +17,9 @@ describe('GroupEventsList', () => {
             id: 'event-1',
             title: 'Sunday long run',
             startsAt: '2026-11-01T10:00:00.000Z',
-            description: 'Meet at the park',
             locationName: 'Gorky Park',
+            sport: 'run',
+            distanceKm: 8,
           },
         ]),
       ),
@@ -34,8 +35,8 @@ describe('GroupEventsList', () => {
     );
 
     expect(await screen.findByText('Sunday long run')).toBeOnTheScreen();
-    expect(screen.getByText('Meet at the park')).toBeOnTheScreen();
-    expect(screen.getByText('Gorky Park')).toBeOnTheScreen();
+    expect(screen.getByText('Sun · Gorky Park')).toBeOnTheScreen();
+    expect(screen.getByText('Running · 8 km')).toBeOnTheScreen();
   });
 
   it('shows loading and hides private events without requesting them', async () => {
@@ -103,11 +104,11 @@ describe('GroupEventsList', () => {
           {
             id: 'event-2',
             title: 'Park loop',
+            description: '',
             startsAt: '2026-11-05T10:00:00.000Z',
             sport: 'run',
             distanceKm: 5.5,
             locationName: 'Gorky Park',
-            description: 'Easy pace',
             createdAt: '2026-11-01T10:00:00.000Z',
           },
         ]}
@@ -115,7 +116,7 @@ describe('GroupEventsList', () => {
     );
 
     expect(screen.getByText('Running · 5.5 km')).toBeOnTheScreen();
-    expect(screen.getByText('Easy pace')).toBeOnTheScreen();
+    expect(screen.getByText('Thu · Gorky Park')).toBeOnTheScreen();
     expect(requests).toEqual([]);
   });
 });

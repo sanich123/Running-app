@@ -3,7 +3,7 @@ import { act, screen, userEvent } from '@testing-library/react-native';
 import { http, HttpResponse } from 'msw';
 import { Platform, StyleSheet } from 'react-native';
 import { MAX_MOBILE_WIDTH } from '@const/const';
-import { LANGUAGES } from '@const/enums';
+import { LANGUAGES, ROUTES } from '@const/enums';
 import { runichApi } from '@R/runich-api/runich-api';
 import { ERROR_COMPONENT_TEST_ID } from '@S/error-component/const';
 import { MOCK_ACTIVITY } from '@T/mocks/mock-activity';
@@ -21,6 +21,7 @@ import ActivityDetails from './activity-details';
 const mockHeaderRight: { current?: () => ReactNode } = {};
 const mockPush = jest.fn();
 const originalPlatformOS = Platform.OS;
+const mockSearchParams: { id?: string; recordCategory?: string } = { id: MOCK_SERVER_IDS.activityId };
 
 jest.mock('expo-router', () => {
   const routerMock = require('@T/utils/expo-router-toolbar-mock').createExpoRouterToolbarMock({
@@ -31,7 +32,7 @@ jest.mock('expo-router', () => {
   });
   return {
     ...routerMock,
-    useLocalSearchParams: () => ({ id: MOCK_SERVER_IDS.activityId }),
+    useLocalSearchParams: () => mockSearchParams,
     usePathname: () => `/activity/${MOCK_SERVER_IDS.activityId}`,
     useRouter: () => ({ push: mockPush, back: jest.fn() }),
   };
@@ -68,6 +69,7 @@ describe('ActivityDetails', () => {
     mockStore.dispatch(runichApi.util.resetApiState());
     mockStore.dispatch(setMockUserId('viewer-1'));
     mockPush.mockClear();
+    delete mockSearchParams.recordCategory;
   });
 
   afterEach(() => {
@@ -88,6 +90,51 @@ describe('ActivityDetails', () => {
     expect(StyleSheet.flatten(screen.getByTestId('cross-platform-scroll-view').props.contentContainerStyle)).toEqual(
       expect.not.objectContaining({ paddingHorizontal: 12 }),
     );
+  });
+
+  it('opens the selected personal record segment on the map', async () => {
+    mockSearchParams.recordCategory = '1k';
+    await renderWithProviders(<ActivityDetails />);
+
+    await userEvent.press(await screen.findByText(ACTIVITY_ACTIONS_MENU[LANGUAGES.russian].recordMap));
+
+    expect(mockPush).toHaveBeenCalledWith(`/${ROUTES.map}/${MOCK_SERVER_IDS.activityId}?recordCategory=1k`);
+  });
+
+  it('shows linked equipment on the owner activity page and opens its history', async () => {
+    mockStore.dispatch(runichApi.util.resetApiState());
+    mockStore.dispatch(setMockUserId(MOCK_SERVER_ACTIVITY.userId));
+    server.use(
+      http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
+        HttpResponse.json({
+          ...MOCK_SERVER_ACTIVITY,
+          equipment: { id: 'shoes-1', type: 'shoes', name: null, brand: 'ASICS', model: 'Novablast' },
+        }),
+      ),
+    );
+
+    await renderWithProviders(<ActivityDetails />);
+
+    expect(await screen.findByTestId('activity-equipment-card')).toBeOnTheScreen();
+    expect(screen.getByText('ASICS Novablast')).toBeOnTheScreen();
+    await userEvent.press(screen.getByTestId('activity-equipment-card'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/equipment/[id]', params: { id: 'shoes-1' } });
+  });
+
+  it('does not show private equipment on another user activity page', async () => {
+    server.use(
+      http.get(`${BASE_URL}/activity/activityId/${MOCK_SERVER_IDS.activityId}`, () =>
+        HttpResponse.json({
+          ...MOCK_SERVER_ACTIVITY,
+          equipment: { id: 'shoes-1', type: 'shoes', name: null, brand: 'ASICS', model: 'Novablast' },
+        }),
+      ),
+    );
+
+    await renderWithProviders(<ActivityDetails />);
+
+    expect(await screen.findByTestId('full-view-card')).toBeOnTheScreen();
+    expect(screen.queryByTestId('activity-equipment-card')).toBeNull();
   });
 
   it('lets the splits card fill the content width on mobile web', async () => {

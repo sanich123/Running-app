@@ -33,6 +33,7 @@ export default function NotificationsPage() {
     markAllNotificationsRead,
     notifications,
     navigateToNotification,
+    respondToGroupInvitation,
     refetch,
     unreadCount,
   } = useNotificationsPage();
@@ -44,6 +45,10 @@ export default function NotificationsPage() {
     selectedNotification?.targetType === 'comment' ||
     selectedNotification?.targetType === 'group-post' ||
     selectedNotification?.targetType === 'group-event';
+  const selectedInvitationIsPending =
+    selectedNotification?.type === 'group-invite' &&
+    selectedNotification.targetType === 'group-invitation' &&
+    selectedNotification.actionStatus === 'pending';
 
   return (
     <View style={[styles.page, { backgroundColor: colors.background }]}>
@@ -172,17 +177,48 @@ export default function NotificationsPage() {
             ) : null}
           </Dialog.Content>
           <Dialog.Actions>
-            <Button onPress={() => setSelectedNotification(null)}>{copy.closeNotification}</Button>
-            {selectedNotificationHasTarget && selectedNotification ? (
-              <Button
-                testID="open-notification-target"
-                onPress={() => {
-                  navigateToNotification(selectedNotification);
-                  setSelectedNotification(null);
-                }}>
-                {copy.openActivity}
-              </Button>
-            ) : null}
+            {selectedInvitationIsPending && selectedNotification
+              ? [
+                  <Button
+                    key="decline-group-invitation"
+                    testID="decline-group-invitation"
+                    disabled={busyId === selectedNotification.id}
+                    loading={busyId === selectedNotification.id}
+                    onPress={async () => {
+                      if (await respondToGroupInvitation(selectedNotification, 'declined'))
+                        setSelectedNotification(null);
+                    }}>
+                    {copy.declineGroupInvite}
+                  </Button>,
+                  <Button
+                    key="accept-group-invitation"
+                    testID="accept-group-invitation"
+                    mode="contained"
+                    disabled={busyId === selectedNotification.id}
+                    loading={busyId === selectedNotification.id}
+                    onPress={async () => {
+                      if (await respondToGroupInvitation(selectedNotification, 'accepted'))
+                        setSelectedNotification(null);
+                    }}>
+                    {copy.acceptGroupInvite}
+                  </Button>,
+                ]
+              : [
+                  <Button key="close-notification" onPress={() => setSelectedNotification(null)}>
+                    {copy.closeNotification}
+                  </Button>,
+                  selectedNotificationHasTarget && selectedNotification ? (
+                    <Button
+                      key="open-notification-target"
+                      testID="open-notification-target"
+                      onPress={() => {
+                        navigateToNotification(selectedNotification);
+                        setSelectedNotification(null);
+                      }}>
+                      {copy.openActivity}
+                    </Button>
+                  ) : null,
+                ]}
           </Dialog.Actions>
         </Dialog>
       </Portal>

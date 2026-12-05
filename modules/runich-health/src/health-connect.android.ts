@@ -31,10 +31,10 @@ const ANDROID_PERMISSIONS_TO_REQUEST = [
 ] satisfies Permission[];
 
 let pendingAndroidAvailability: Promise<HealthAvailability> | null = null;
-// ExerciseRouteResultType values from Android Health Connect.
-const EXERCISE_ROUTE_DATA = 0;
-const EXERCISE_ROUTE_NO_DATA = 1;
-const EXERCISE_ROUTE_CONSENT_REQUIRED = 2;
+// ExerciseRouteResult discriminators in react-native-health-connect v5.
+const EXERCISE_ROUTE_DATA = 'DATA';
+const EXERCISE_ROUTE_NO_DATA = 'NO_DATA';
+const EXERCISE_ROUTE_CONSENT_REQUIRED = 'CONSENT_REQUIRED';
 
 async function resolveAndroidAvailability(): Promise<HealthAvailability> {
   if (Platform.OS !== 'android') return 'not-supported';

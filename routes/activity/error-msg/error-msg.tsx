@@ -17,10 +17,11 @@ import { ACTIVITY_ERROR_MSG, NO_SPEED_ALERT_TIME } from './const';
 export default function ErrorMsg() {
   const dispatch = useAppDispatch();
   const { colors } = useTheme();
-  const { isAppShutedByPhone, isTooMuchSpeed, tooMuchSpeed, tooMuchSpeedTimestamp, isMapVisible } = useAppSelector(
+  const { isAppShutedByPhone, isTooMuchSpeed, tooMuchSpeed, tooMuchSpeedTimestamp } = useAppSelector(
     ({ location }) => location,
   );
   const { sport } = useGlobalActivitySportParams();
+  const { customMaxTrackingSpeedKmh } = useAppSelector(({ activitySettings }) => activitySettings);
   const { language } = useAppSelector(({ settings }) => settings);
   const tooMuchSpeedTime = tooMuchSpeedTimestamp
     ? new Date(tooMuchSpeedTimestamp).toLocaleTimeString(language === 'russian' ? 'ru-RU' : 'en-US', {
@@ -39,7 +40,7 @@ export default function ErrorMsg() {
   }, [isAppShutedByPhone, dispatch]);
 
   return (
-    <View style={[styles.errorMsg, isMapVisible ? styles.aboveMetrics : styles.hiddenWithMetrics]}>
+    <View style={styles.errorMsg}>
       {isAppShutedByPhone ? (
         <View
           style={[styles.message, { backgroundColor: colors.primaryContainer, borderColor: colors.outlineVariant }]}>
@@ -72,7 +73,7 @@ export default function ErrorMsg() {
             <Text numberOfLines={2} variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
               {ACTIVITY_ERROR_MSG[language].tooMuchSpeed(
                 tooMuchSpeed,
-                getMaxTrackingSpeedForSport(sport),
+                getMaxTrackingSpeedForSport(sport, customMaxTrackingSpeedKmh),
                 tooMuchSpeedTime,
               )}
             </Text>
@@ -99,13 +100,7 @@ const styles = StyleSheet.create({
   errorMsg: {
     alignItems: 'stretch',
     gap: 6,
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 2,
   },
-  aboveMetrics: { bottom: '12%' },
-  hiddenWithMetrics: { display: 'none' },
   message: {
     alignItems: 'flex-start',
     borderRadius: 14,

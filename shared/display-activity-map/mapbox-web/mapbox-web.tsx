@@ -6,49 +6,37 @@ import {
   ACTIVITY_ROUTE_REPLAY_TERRAIN_EXAGGERATION,
   ACTIVITY_ROUTE_REPLAY_TERRAIN_SOURCE_URL,
 } from '@S/activity-route-replay/const';
-import { DISPLAY_ACTIVITY_MAP_CAMERA_PADDING } from '../const';
 import {
+  DISPLAY_ACTIVITY_MAP_CAMERA_PADDING,
+  DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_COLOR,
+  DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_HIGHLIGHT_COLOR,
+  DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR,
+  DISPLAY_ACTIVITY_MAP_RECORD_SEGMENT_COLOR,
+} from '../const';
+import {
+  EMPTY_MAPBOX_LINE_COORDINATES,
+  EMPTY_MAPBOX_LINE_SEGMENTS,
   getRouteSpeedGradient,
   getKilometreSplitFeatures,
   getRouteBaseFeatures,
   getRouteFeatures,
+  loadMapboxStyles,
   updateMapboxBrandingPosition,
   styleKilometrePopup,
   updateWebAvatarMarker,
 } from './utils';
 import type { MapboxWebProps } from './types';
 
-let mapboxStylesPromise: Promise<void> | undefined;
-
-function loadMapboxStyles() {
-  if (!mapboxStylesPromise) {
-    mapboxStylesPromise = new Promise<void>((resolve, reject) => {
-      const existingLink = document.querySelector<HTMLLinkElement>('link[data-mapbox-styles]');
-      if (existingLink?.sheet) {
-        resolve();
-        return;
-      }
-
-      const stylesheet = existingLink ?? document.createElement('link');
-      stylesheet.rel = 'stylesheet';
-      stylesheet.href = '/mapbox-gl.css';
-      stylesheet.dataset.mapboxStyles = 'true';
-      stylesheet.addEventListener('load', () => resolve(), { once: true });
-      stylesheet.addEventListener('error', () => reject(new Error('Failed to load Mapbox stylesheet')), { once: true });
-      if (!existingLink) document.head.appendChild(stylesheet);
-    }).catch((error: unknown) => {
-      mapboxStylesPromise = undefined;
-      throw error;
-    });
-  }
-
-  return mapboxStylesPromise;
-}
-
 export default function MapboxWeb({
   boundBox,
   routeCoordinates,
   routeSegmentColors,
+  anomalyCoordinates = EMPTY_MAPBOX_LINE_SEGMENTS,
+  recordCoordinates = EMPTY_MAPBOX_LINE_COORDINATES,
+  highlightRecordSegment = false,
+  highlightGpsAnomalies = false,
+  focusedGpsAnomalyIndex = 0,
+  fitBoundsPadding = DISPLAY_ACTIVITY_MAP_CAMERA_PADDING,
   kilometresSplit,
   kilometreUnit = 'km',
   showPlaybackMarker = false,
@@ -82,7 +70,7 @@ export default function MapboxWeb({
   );
   const routeFeatures = useMemo(() => getRouteFeatures(routeCoordinates), [routeCoordinates]);
   const routeSpeedGradient = useMemo(
-    () => getRouteSpeedGradient(routeCoordinates, routeSegmentColors ?? []),
+    () => getRouteSpeedGradient(routeCoordinates, routeSegmentColors),
     [routeCoordinates, routeSegmentColors],
   );
 
@@ -138,10 +126,10 @@ export default function MapboxWeb({
       boxZoom: true,
       fitBoundsOptions: {
         padding: {
-          top: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingTop,
-          bottom: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingBottom,
-          left: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingLeft,
-          right: DISPLAY_ACTIVITY_MAP_CAMERA_PADDING.paddingRight,
+          top: fitBoundsPadding.paddingTop,
+          bottom: fitBoundsPadding.paddingBottom,
+          left: fitBoundsPadding.paddingLeft,
+          right: fitBoundsPadding.paddingRight,
         },
       },
     });
@@ -247,6 +235,85 @@ export default function MapboxWeb({
         },
       });
 
+      if (anomalyCoordinates.length) {
+        mapboxMap.addSource('activity-gps-anomalies', {
+          type: 'geojson',
+          data: {
+            type: 'FeatureCollection',
+            features: anomalyCoordinates.map((coordinates, index) => ({
+              type: 'Feature' as const,
+              id: index,
+              properties: {},
+              geometry: { type: 'LineString' as const, coordinates },
+            })),
+          },
+        });
+        mapboxMap.addLayer({
+          id: 'activity-gps-anomalies-line',
+          type: 'line',
+          source: 'activity-gps-anomalies',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: { 'line-color': DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_COLOR, 'line-width': 7, 'line-dasharray': [1.5, 1] },
+        });
+        if (highlightGpsAnomalies) {
+          const selectedSegmentFilter: ['==', ['id'], number] = ['==', ['id'], focusedGpsAnomalyIndex];
+          mapboxMap.addLayer({
+            id: 'activity-focused-gps-anomaly-outline',
+            type: 'line',
+            source: 'activity-gps-anomalies',
+            filter: selectedSegmentFilter,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR,
+              'line-width': 13,
+              'line-dasharray': [1.5, 1],
+            },
+          });
+          mapboxMap.addLayer({
+            id: 'activity-focused-gps-anomaly-line',
+            type: 'line',
+            source: 'activity-gps-anomalies',
+            filter: selectedSegmentFilter,
+            layout: { 'line-join': 'round', 'line-cap': 'round' },
+            paint: {
+              'line-color': DISPLAY_ACTIVITY_MAP_GPS_ANOMALY_HIGHLIGHT_COLOR,
+              'line-width': 9,
+            },
+          });
+        }
+      }
+
+      if (recordCoordinates.length > 1) {
+        mapboxMap.addSource('activity-record-segment', {
+          type: 'geojson',
+          data: {
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'LineString', coordinates: recordCoordinates },
+          },
+        });
+        mapboxMap.addLayer({
+          id: 'activity-record-segment-outline',
+          type: 'line',
+          source: 'activity-record-segment',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': DISPLAY_ACTIVITY_MAP_HIGHLIGHT_OUTLINE_COLOR,
+            'line-width': highlightRecordSegment ? 13 : 7,
+          },
+        });
+        mapboxMap.addLayer({
+          id: 'activity-record-segment-line',
+          type: 'line',
+          source: 'activity-record-segment',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': DISPLAY_ACTIVITY_MAP_RECORD_SEGMENT_COLOR,
+            'line-width': highlightRecordSegment ? 8 : 4,
+          },
+        });
+      }
+
       if (kilometreSplitFeatures.length) {
         mapboxMap.addSource('kilometre-splits', {
           type: 'geojson',
@@ -310,8 +377,10 @@ export default function MapboxWeb({
       }
 
       if (showPlaybackMarker) {
-        const initialCoordinate =
-          playbackCoordinateRef.current ?? (routeCoordinates[0] as [number, number] | undefined);
+        const [longitude, latitude] = routeCoordinates[0] ?? [];
+        const routeStartCoordinate: [number, number] | undefined =
+          longitude === undefined || latitude === undefined ? undefined : [longitude, latitude];
+        const initialCoordinate = playbackCoordinateRef.current ?? routeStartCoordinate;
         if (initialCoordinate) {
           const markerElement = document.createElement('div');
           markerElement.style.alignItems = 'center';
@@ -352,6 +421,7 @@ export default function MapboxWeb({
   }, [
     mapboxStylesLoaded,
     boundBox,
+    fitBoundsPadding,
     colors.onSurface,
     colors.outlineVariant,
     colors.primary,
@@ -365,11 +435,16 @@ export default function MapboxWeb({
     kilometreSplitFeatures,
     kilometreUnit,
     mapControlsRef,
+    anomalyCoordinates,
     playbackCameraUpdateRef,
     routeBaseFeatures,
     routeCoordinates,
     routeFeatures,
     routeSpeedGradient,
+    recordCoordinates,
+    focusedGpsAnomalyIndex,
+    highlightRecordSegment,
+    highlightGpsAnomalies,
     safeAreaBottomInset,
     showPlaybackMarker,
   ]);

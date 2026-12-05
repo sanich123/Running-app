@@ -1,7 +1,7 @@
-import { afterAll } from '@jest/globals';
+import { afterAll, afterEach } from '@jest/globals';
 import { act, fireEvent, screen, userEvent, waitFor } from '@testing-library/react-native';
 import { delay, http, HttpResponse } from 'msw';
-import { AppState, Share } from 'react-native';
+import { AppState, Platform, Share } from 'react-native';
 import { LANGUAGES } from '@const/enums';
 import { changeLanguage } from '@R/slices/settings/settings';
 import { BASE_URL } from '@T/utils/handlers';
@@ -12,6 +12,7 @@ import { renderWithProviders } from '@T/utils/test-utils';
 import { GROUP_CATEGORY_LABELS, GROUPS_COPY } from '../const';
 import { GROUP_FIXTURE } from '../test-fixtures';
 import GroupDetailPage from './group-detail-page';
+import GroupMembersPage from './group-members-page/group-members-page';
 import type { AppStore } from '@T/utils/mock-store';
 
 const mockBack = jest.fn();
@@ -32,6 +33,7 @@ const leaveRequestIds: string[] = [];
 const deleteGroupRequestIds: string[] = [];
 const mockErrorToast = jest.fn();
 const mockSuccessToast = jest.fn();
+const originalPlatformOS = Platform.OS;
 
 function trackGroupRequest({ request }: { request: Request }) {
   const url = new URL(request.url);
@@ -49,6 +51,9 @@ function trackGroupRequest({ request }: { request: Request }) {
 
 server.events.on('request:start', trackGroupRequest);
 afterAll(() => server.events.removeListener('request:start', trackGroupRequest));
+afterEach(() => {
+  Object.defineProperty(Platform, 'OS', { configurable: true, value: originalPlatformOS });
+});
 
 jest.mock('expo-router', () => ({
   useFocusEffect: (callback: () => void) => mockUseFocusEffect(callback),
@@ -92,8 +97,18 @@ describe('GroupDetailPage', () => {
     await fireEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].join));
 
     await waitFor(() => expect(joinRequestIds).toContain(GROUP_FIXTURE.id));
-    expect(await screen.findByText(GROUPS_COPY[LANGUAGES.english].leave)).toBeOnTheScreen();
-    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].join)).not.toBeOnTheScreen());
+    expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
+  });
+
+  it('renders the group detail page on Android', async () => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: 'android' });
+    const rendered = await renderWithProviders(<GroupDetailPage />, { store: groupStore });
+
+    await screen.findByTestId('group-detail-photo');
+    expect(screen.getByTestId('group-detail-scroll')).toBeOnTheScreen();
+
+    rendered.unmount();
   });
 
   it('shows a pending state for a closed group request', async () => {
@@ -118,7 +133,7 @@ describe('GroupDetailPage', () => {
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
 
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].pending)).toBeDisabled();
+    expect(screen.getByRole('button', { name: GROUPS_COPY[LANGUAGES.english].pending })).toBeDisabled();
     expect(screen.getByText('3 members')).toBeOnTheScreen();
   });
 
@@ -174,7 +189,7 @@ describe('GroupDetailPage', () => {
       expect(groupRequestUrls).toHaveLength(2);
       expect(mockSuccessToast).toHaveBeenCalledWith(GROUPS_COPY[LANGUAGES.english].requestSent);
     });
-    expect(await screen.findByText(GROUPS_COPY[LANGUAGES.english].pending)).toBeDisabled();
+    expect(await screen.findByRole('button', { name: GROUPS_COPY[LANGUAGES.english].pending })).toBeDisabled();
     expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].groupContentMembersOnly)).toBeNull();
     expect(joinRequestIds).toHaveLength(1);
   });
@@ -201,14 +216,15 @@ describe('GroupDetailPage', () => {
 
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
-    await userEvent.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
+    const user = userEvent.setup();
+    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].groupActions));
+    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
 
     await waitFor(() => expect(leaveRequestIds).toContain(GROUP_FIXTURE.id));
     await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
   });
 
-  it('lets a group manager open join requests and remove a member', async () => {
-    let updatedMemberStatus: string | undefined;
+  it('opens the group requests and member management routes for a manager', async () => {
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}`, () =>
         HttpResponse.json({
@@ -226,48 +242,13 @@ describe('GroupDetailPage', () => {
         }),
       ),
     );
-    server.use(
-      http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}/members`, () =>
-        HttpResponse.json(
-          {
-            pages: [
-              {
-                items: [
-                  {
-                    userId: 'member-1',
-                    role: 'member',
-                    status: 'active',
-                    joinedAt: null,
-                    profile: { name: 'Member', surname: null, city: null, profilePhoto: null },
-                  },
-                ],
-                hasMore: false,
-                nextCursor: null,
-              },
-            ],
-          }.pages[0],
-        ),
-      ),
-    );
-    server.use(
-      http.patch(`${BASE_URL}/groups/${GROUP_FIXTURE.id}/members/member-1`, async ({ request }) => {
-        const body = (await request.json()) as { status: string };
-        updatedMemberStatus = body.status;
-        return HttpResponse.json({ userId: 'member-1', ...body, role: 'member' });
-      }),
-    );
-
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
-    const user = userEvent.setup();
-    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].manageRequests));
-    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].membersTitle));
-    await user.press(screen.getByTestId('group-member-profile-member-1'));
-    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].remove));
+    await fireEvent.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].manageRequests));
+    await fireEvent.press(screen.getByTestId('group-member-preview-button'));
 
     expect(mockPush).toHaveBeenCalledWith(`/groups/${GROUP_FIXTURE.id}/requests`);
-    expect(mockPush).toHaveBeenCalledWith('/profile/member-1');
-    expect(updatedMemberStatus).toBe('removed');
+    expect(mockPush).toHaveBeenCalledWith(`/groups/${GROUP_FIXTURE.id}/members`);
   });
 
   it('shows empty member and request sections for an open group owner', async () => {
@@ -293,9 +274,9 @@ describe('GroupDetailPage', () => {
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
     const user = userEvent.setup();
-    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].membersTitle));
+    await user.press(screen.getByTestId('group-member-preview-button'));
 
-    expect(screen.getByText(GROUPS_COPY[LANGUAGES.english].noMembers)).toBeOnTheScreen();
+    expect(mockPush).toHaveBeenCalledWith(`/groups/${GROUP_FIXTURE.id}/members`);
     expect(screen.queryByText(GROUPS_COPY[LANGUAGES.english].leave)).not.toBeOnTheScreen();
   });
 
@@ -358,6 +339,7 @@ describe('GroupDetailPage', () => {
     await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
     const user = userEvent.setup();
+    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].groupActions));
     await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].leave));
 
     await waitFor(() =>
@@ -441,6 +423,7 @@ describe('GroupDetailPage', () => {
   });
 
   it('shows the monthly distance leaderboard for visible member activities', async () => {
+    mockRouteParams = { groupId: GROUP_FIXTURE.id, tab: 'distance' };
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}`, () =>
         HttpResponse.json({
@@ -490,6 +473,7 @@ describe('GroupDetailPage', () => {
   });
 
   it('formats the group statistics and category in Russian', async () => {
+    mockRouteParams = { groupId: GROUP_FIXTURE.id, tab: 'distance' };
     groupStore.dispatch(changeLanguage(LANGUAGES.russian));
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}`, () =>
@@ -519,6 +503,7 @@ describe('GroupDetailPage', () => {
   });
 
   it('offers retry when monthly statistics fail to load', async () => {
+    mockRouteParams = { groupId: GROUP_FIXTURE.id, tab: 'distance' };
     const user = userEvent.setup();
     let requestCount = 0;
     server.use(
@@ -681,7 +666,7 @@ describe('GroupDetailPage', () => {
     await waitFor(() => expect(postRequestUrls).toHaveLength(2));
   });
 
-  it('opens the group post and event composer from the header', async () => {
+  it('opens post creation directly for a regular group member', async () => {
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}`, () =>
         HttpResponse.json({
@@ -706,7 +691,7 @@ describe('GroupDetailPage', () => {
     const createButton = screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].createContent);
     await userEvent.press(createButton);
 
-    expect(mockPush).toHaveBeenCalledWith(`/groups/${GROUP_FIXTURE.id}/create-content`);
+    expect(mockPush).toHaveBeenCalledWith(`/groups/${GROUP_FIXTURE.id}/create-content?mode=post`);
   });
 
   it('loads events for the selected period', async () => {
@@ -741,11 +726,11 @@ describe('GroupDetailPage', () => {
     await screen.findByTestId('group-detail-photo');
 
     expect(screen.getByText('Sunday long run')).toBeOnTheScreen();
+    expect(screen.getByText('Sun · Gorky Park')).toBeOnTheScreen();
     const user = userEvent.setup();
-    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].pastEvents));
-    await waitFor(() =>
-      expect(eventRequestUrls.some((url) => new URL(url).searchParams.get('period') === 'past')).toBe(true),
-    );
+    await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].allEvents));
+    expect(mockPush).toHaveBeenCalledWith(`/groups/${GROUP_FIXTURE.id}/events`);
+    expect(eventRequestUrls.some((url) => new URL(url).searchParams.get('period') === 'upcoming')).toBe(true);
   });
 
   it('starts photo moderation polling and clears it when leaving the page', async () => {
@@ -920,16 +905,18 @@ describe('GroupDetailPage', () => {
   });
 
   it('opens the content report dialog from group actions', async () => {
-    await renderWithProviders(<GroupDetailPage />, { store: groupStore });
+    const { unmount } = await renderWithProviders(<GroupDetailPage />, { store: groupStore });
     await screen.findByTestId('group-detail-photo');
     const user = userEvent.setup();
     await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].groupActions));
     await user.press(screen.getByText(GROUPS_COPY[LANGUAGES.english].reportGroup));
 
     expect(screen.getByTestId('report-content-details')).toBeOnTheScreen();
+    unmount();
   });
 
   it('loads another statistics page when scrolling near the bottom', async () => {
+    mockRouteParams = { groupId: GROUP_FIXTURE.id, tab: 'distance' };
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}/statistics/month`, ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor');
@@ -1011,11 +998,9 @@ describe('GroupDetailPage', () => {
         );
       }),
     );
-    await renderWithProviders(<GroupDetailPage />, { store: groupStore });
-    await screen.findByTestId('group-detail-photo');
-    const user = userEvent.setup();
-    await user.press(screen.getByLabelText(GROUPS_COPY[LANGUAGES.english].membersTab));
-    await screen.findByText(GROUPS_COPY[LANGUAGES.english].noMembers);
+    await renderWithProviders(<GroupMembersPage />, { store: groupStore });
+    await screen.findByTestId('group-detail-scroll');
+    await waitFor(() => expect(memberRequestUrls).toHaveLength(1));
     await act(async () => {
       fireEvent.scroll(screen.getByTestId('group-detail-scroll'), {
         nativeEvent: {
@@ -1119,6 +1104,7 @@ describe('GroupDetailPage', () => {
   });
 
   it('does not request another statistics page when one is already loading', async () => {
+    mockRouteParams = { groupId: GROUP_FIXTURE.id, tab: 'distance' };
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}/statistics/month`, async ({ request }) => {
         const cursor = new URL(request.url).searchParams.get('cursor');
@@ -1171,6 +1157,7 @@ describe('GroupDetailPage', () => {
   });
 
   it('does not request another page before reaching the scroll threshold', async () => {
+    mockRouteParams = { groupId: GROUP_FIXTURE.id, tab: 'distance' };
     server.use(
       http.get(`${BASE_URL}/groups/${GROUP_FIXTURE.id}/statistics/month`, () =>
         HttpResponse.json({ pages: [{ items: [], hasMore: true, nextCursor: 'statistics' }] }.pages[0]),

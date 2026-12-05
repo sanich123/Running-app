@@ -36,6 +36,7 @@ export default function useEditActivityAction(activity?: ActivityResponse | null
         title: activity.title ?? '',
         description: activity.description ?? '',
         sport: activity.sport,
+        equipmentId: activity.equipment?.id ?? 'none',
         emotion: activity.emotion,
         visibility: activity.visibility ?? ACTIVITY_VISIBILITY.public,
         hideMap: String(Boolean(activity.hideMap)),

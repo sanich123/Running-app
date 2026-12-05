@@ -1,6 +1,9 @@
 import { lazy } from 'react';
 
 export const LazyActivitiesList = lazy(() => import('@Routes/activities-list/activities-list'));
+export const LazyActivityRecordsPage = lazy(
+  () => import('@Routes/records/activity-records-page/activity-records-page'),
+);
 export const LazyActivity = lazy(() => import('@Routes/activity/activity'));
 export const LazyActivityDetailsPage = lazy(() => import('@Routes/activity-details/activity-details'));
 export const LazyAddTrackPage = lazy(() => import('@Routes/maps-page/add-track-page/add-track-page'));
@@ -13,12 +16,34 @@ export const LazyCreateOfflineMapPage = lazy(
 );
 export const LazyOfflineMapPage = lazy(() => import('@Routes/maps-page/offline-map-page/offline-map-page'));
 export const LazyGroupDetailPage = lazy(() => import('@Routes/groups/group-detail-page/group-detail-page'));
+export const LazyGroupMembersPage = lazy(
+  () => import('@Routes/groups/group-detail-page/group-members-page/group-members-page'),
+);
+export const LazyGroupEventsPage = lazy(
+  () => import('@Routes/groups/group-detail-page/group-events-page/group-events-page'),
+);
+export const LazyGroupEventDetailsPage = lazy(
+  () => import('@Routes/groups/group-detail-page/group-event-details-page/group-event-details-page'),
+);
+export const LazyGroupEventMapPage = lazy(
+  () => import('@Routes/groups/group-detail-page/group-event-details-page/group-event-map-page/group-event-map-page'),
+);
+export const LazyGroupEventAttendeesPage = lazy(
+  () =>
+    import('@Routes/groups/group-detail-page/group-event-details-page/group-event-attendees-page/group-event-attendees-page'),
+);
 export const LazyCreateGroupContentPage = lazy(
   () => import('@Routes/groups/create-group-content-page/create-group-content-page'),
 );
 export const LazyEditGroupPage = lazy(() => import('@Routes/groups/edit-group-page/edit-group-page'));
+export const LazyEquipmentPage = lazy(() => import('@Routes/equipment/equipment-page/equipment-page'));
+export const LazyEquipmentFormPage = lazy(() => import('@Routes/equipment/equipment-form-page/equipment-form-page'));
+export const LazyEquipmentDetailPage = lazy(
+  () => import('@Routes/equipment/equipment-detail-page/equipment-detail-page'),
+);
 export const LazyGroupRequestsPage = lazy(() => import('@Routes/groups/group-requests-page/group-requests-page'));
 export const LazyGroupsPage = lazy(() => import('@Routes/groups/groups-page/groups-page'));
+export const LazyGroupsSearchPage = lazy(() => import('@Routes/groups/groups-search-page/groups-search-page'));
 export const LazyMapsPage = lazy(() => import('@Routes/maps-page/maps-page'));
 export const LazyProfileAvatarEditor = lazy(
   () => import('@Routes/profile/profile-settings/profile-avatar-editor/profile-avatar-editor'),

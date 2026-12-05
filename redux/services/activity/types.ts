@@ -1,6 +1,6 @@
 import type { ActivityVisibility } from '@const/activity-visibility';
 import type { SPORTS_BTNS_VALUES } from '@const/sports';
-import type { WatchWorkoutImportIdentity } from '@R/runich-api/activity-types';
+import type { ActivityRecordCategory, WatchWorkoutImportIdentity } from '@R/runich-api/activity-types';
 import type { LastKmSplit } from '@R/slices/location/types';
 import type { EMOTIONS_BTNS_VALUES } from '@Routes/save-activity-page/emotion-btns/const';
 import type { ActivityHeartRateSample } from '@S/card/types';
@@ -24,6 +24,7 @@ interface ActivityAdditionalInfo {
   emotion: EMOTIONS_BTNS_VALUES;
   visibility: ActivityVisibility;
   hideMap?: boolean;
+  equipmentId?: string | null;
   media: ActivityMediaInput[];
   timeZone: string;
 }
@@ -66,7 +67,7 @@ export interface WatchWorkoutSyncCandidatesRequest {
 
 type ActivityEditableInfo = Pick<
   ActivityAdditionalInfo,
-  'title' | 'description' | 'sport' | 'emotion' | 'visibility' | 'hideMap'
+  'title' | 'description' | 'sport' | 'emotion' | 'visibility' | 'hideMap' | 'equipmentId'
 >;
 type ActivityEditableMetrics = Pick<FinishedActivity, 'date' | 'distance' | 'duration' | 'speed'>;
 
@@ -89,6 +90,40 @@ export interface GetActivityLocationsRequest {
   activityId: string;
   replay?: boolean;
   raw?: boolean;
+  recordCategory?: ActivityRecordCategory;
+}
+
+export interface GetActivityRecordsRequest {
+  userId: string;
+  category?: ActivityRecordCategory;
+  includeExcluded?: boolean;
+}
+
+export interface SetActivityRecordExclusionRequest {
+  activityId: string;
+  excluded: boolean;
+}
+
+export interface ActivityRouteNormalizationRequest {
+  activityId: string;
+}
+
+export interface ActivityNavigationInstructionsRequest {
+  shape: { lat: number; lon: number }[];
+  costing: 'pedestrian' | 'bicycle';
+  language: 'ru-RU' | 'en-US';
+}
+
+export interface ActivityNavigationInstructionsResponse {
+  legs: {
+    shape: string;
+    maneuvers: {
+      type: number;
+      beginShapeIndex: number;
+      instruction: string;
+      voiceInstruction: string;
+    }[];
+  }[];
 }
 
 export interface UploadRawActivityLocationsRequest {

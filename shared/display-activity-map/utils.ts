@@ -17,6 +17,28 @@ export function getActivityMapBounds(locations: ActivityLocation[]) {
   };
 }
 
+export function getCoordinatesBounds(coordinates: number[][]) {
+  const validCoordinates = coordinates.filter(
+    ([longitude, latitude]) => Number.isFinite(longitude) && Number.isFinite(latitude),
+  );
+  if (validCoordinates.length < 2) return null;
+
+  const longitudes = validCoordinates.map(([longitude]) => longitude);
+  const latitudes = validCoordinates.map(([, latitude]) => latitude);
+  const minLongitude = Math.min(...longitudes);
+  const minLatitude = Math.min(...latitudes);
+  const maxLongitude = Math.max(...longitudes);
+  const maxLatitude = Math.max(...latitudes);
+
+  return {
+    boundBox: [minLongitude, minLatitude, maxLongitude, maxLatitude] as [number, number, number, number],
+    bounds: {
+      ne: [maxLongitude, maxLatitude] as [number, number],
+      sw: [minLongitude, minLatitude] as [number, number],
+    },
+  };
+}
+
 export function getRouteSpeedColors(locations: ActivityLocation[]) {
   return getRouteSpeedColorsFromValues(getRouteSpeedValues(locations));
 }

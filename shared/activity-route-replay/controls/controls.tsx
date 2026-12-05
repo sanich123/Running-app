@@ -23,7 +23,6 @@ export default function Controls({
   onSeekStart,
   onSeek,
   onSeekEnd,
-  onControlsLayout,
 }: ControlsProps) {
   const { colors } = useTheme();
   const seekWidthRef = useRef(0);
@@ -40,9 +39,7 @@ export default function Controls({
 
   return (
     <View pointerEvents={isDisabled ? 'none' : 'box-none'} style={styles.overlay}>
-      <View
-        style={[styles.controls, { backgroundColor: colors.surface, bottom: bottomInset }]}
-        onLayout={(event) => onControlsLayout?.(event.nativeEvent.layout.height)}>
+      <View style={[styles.controls, { backgroundColor: colors.surface, bottom: bottomInset }]}>
         <View style={styles.statsRow}>
           <View style={styles.stat}>
             <Text numberOfLines={1} style={[styles.statLabel, { color: colors.onSurfaceVariant }]}>

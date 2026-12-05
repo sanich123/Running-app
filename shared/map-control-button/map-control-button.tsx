@@ -1,8 +1,9 @@
 import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Icon, useTheme } from 'react-native-paper';
 import {
-  getMapControlButtonSize,
+  MAP_CONTROL_BUTTON_SIZE,
+  MAP_CONTROL_BUTTON_ICON_SIZE,
   getMapControlButtonStyle,
   ANDROID_MAP_CONTROL_BACKGROUND_COLOR,
   ANDROID_MAP_CONTROL_ICON_COLOR,
@@ -28,11 +29,12 @@ export default function MapControlButton({
   loadingTestID,
   selected = false,
   androidAppearance = 'theme',
+  buttonSize: buttonSizeProp,
+  iconSize: iconSizeProp,
 }: MapControlButtonProps) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
-  const buttonSize = getMapControlButtonSize(width);
-  const iconSize = Math.round(buttonSize * 0.43);
+  const buttonSize = buttonSizeProp ?? MAP_CONTROL_BUTTON_SIZE;
+  const iconSize = iconSizeProp ?? MAP_CONTROL_BUTTON_ICON_SIZE;
   const isIOS = Platform.OS === 'ios';
   const useLightAndroidAppearance = !isIOS && androidAppearance === 'light';
   const resolvedIconColor = isIOS

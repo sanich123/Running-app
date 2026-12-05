@@ -117,6 +117,128 @@ describe('NotificationsPage', () => {
     expect(screen.queryByTestId('open-notification-target')).toBeNull();
   });
 
+  it('accepts a group invitation and opens the group', async () => {
+    const invitation = {
+      id: 'group-invitation-1',
+      type: 'group-invite',
+      actionStatus: 'pending',
+      targetType: 'group-invitation',
+      targetId: 'group-1',
+      relatedId: null,
+      actorName: 'Alice',
+      actorSurname: 'Runner',
+      actorProfilePhoto: null,
+      content: 'Morning runners',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    };
+    let responseStatus = '';
+    server.use(
+      http.get(`${BASE_URL}/notification`, () =>
+        HttpResponse.json({ notifications: [invitation], hasMore: false, nextCursor: null }),
+      ),
+      http.get(`${BASE_URL}/notification/unread-count`, () => HttpResponse.json(1)),
+      http.patch(`${BASE_URL}/notification/group-invitation-1/read`, () => HttpResponse.json({ updated: 1 })),
+      http.patch(`${BASE_URL}/groups/group-1/invitations/group-invitation-1`, async ({ request }) => {
+        responseStatus = String(((await request.json()) as { status: string }).status);
+        return HttpResponse.json({ groupId: 'group-1', status: responseStatus });
+      }),
+    );
+
+    await renderWithProviders(<NotificationsPage />);
+    expect(await screen.findByText('Alice Runner приглашает вас в группу')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('notification-group-invitation-1'));
+    await screen.findByTestId('accept-group-invitation');
+    expect(screen.getByTestId('decline-group-invitation')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('accept-group-invitation'));
+
+    await waitFor(() => expect(responseStatus).toBe('accepted'));
+    expect(mockPush).toHaveBeenCalledWith('/groups/group-1');
+    await waitFor(() => expect(screen.queryByTestId('notification-details-dialog')).toBeNull());
+  });
+
+  it('declines a group invitation without opening the group', async () => {
+    const invitation = {
+      id: 'group-invitation-2',
+      type: 'group-invite',
+      actionStatus: 'pending',
+      targetType: 'group-invitation',
+      targetId: 'group-2',
+      relatedId: null,
+      actorName: 'Alice',
+      actorSurname: 'Runner',
+      actorProfilePhoto: null,
+      content: 'Evening runners',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    };
+    let responseStatus = '';
+    server.use(
+      http.get(`${BASE_URL}/notification`, () =>
+        HttpResponse.json({ notifications: [invitation], hasMore: false, nextCursor: null }),
+      ),
+      http.get(`${BASE_URL}/notification/unread-count`, () => HttpResponse.json(1)),
+      http.patch(`${BASE_URL}/notification/group-invitation-2/read`, () => HttpResponse.json({ updated: 1 })),
+      http.patch(`${BASE_URL}/groups/group-2/invitations/group-invitation-2`, async ({ request }) => {
+        responseStatus = String(((await request.json()) as { status: string }).status);
+        return HttpResponse.json({ groupId: 'group-2', status: responseStatus });
+      }),
+    );
+
+    await renderWithProviders(<NotificationsPage />);
+    await screen.findByText('Alice Runner приглашает вас в группу');
+    await fireEvent.press(screen.getByTestId('notification-group-invitation-2'));
+    await fireEvent.press(await screen.findByTestId('decline-group-invitation'));
+
+    await waitFor(() => expect(responseStatus).toBe('declined'));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('keeps both choices open and reports a failed group invitation response', async () => {
+    const invitation = {
+      id: 'group-invitation-error',
+      type: 'group-invite',
+      actionStatus: 'pending',
+      targetType: 'group-invitation',
+      targetId: 'group-3',
+      relatedId: null,
+      actorName: 'Alice',
+      actorSurname: 'Runner',
+      actorProfilePhoto: null,
+      content: 'Weekend runners',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    };
+    server.use(
+      http.get(`${BASE_URL}/notification`, () =>
+        HttpResponse.json({ notifications: [invitation], hasMore: false, nextCursor: null }),
+      ),
+      http.get(`${BASE_URL}/notification/unread-count`, () => HttpResponse.json(1)),
+      http.patch(`${BASE_URL}/notification/group-invitation-error/read`, () => HttpResponse.json({ updated: 1 })),
+      http.patch(
+        `${BASE_URL}/groups/group-3/invitations/group-invitation-error`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+
+    await renderWithProviders(<NotificationsPage />);
+    await screen.findByText('Alice Runner приглашает вас в группу');
+    await fireEvent.press(screen.getByTestId('notification-group-invitation-error'));
+    await fireEvent.press(await screen.findByTestId('accept-group-invitation'));
+    await waitFor(() =>
+      expect(mockErrorToast).toHaveBeenCalledWith(
+        NOTIFICATION_COPY.russian.groupInviteResponseError,
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByTestId('decline-group-invitation')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByTestId('decline-group-invitation'));
+    await waitFor(() => expect(mockErrorToast).toHaveBeenCalledTimes(2));
+    expect(screen.getByTestId('accept-group-invitation')).toBeOnTheScreen();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
   it('marks an unread notification as read without opening the activity', async () => {
     let isRead = false;
     const notification = {

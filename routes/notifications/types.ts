@@ -9,4 +9,5 @@ export interface PushNotificationData {
   notificationId?: unknown;
   targetType?: unknown;
   targetId?: unknown;
+  relatedId?: unknown;
 }
