@@ -1,6 +1,19 @@
 #!/usr/bin/env sh
 set -e
 
+# Проверка патчей и совместимости Expo при изменении зависимостей
+dependencyChanges=$(git diff --cached --name-only -- \
+  .github/workflows/validate-dependency-patches.yml \
+  .yarn/patches \
+  package.json \
+  scripts/check-yarn-patches.mjs \
+  yarn.lock)
+if [ -n "$dependencyChanges" ]; then
+  node scripts/check-yarn-patches.mjs
+  yarn install --immutable
+  yarn expo install --check
+fi
+
 # 0. Проверка зависимостей на уязвимости уровня high и critical
 yarn npm audit --recursive --severity high
 
